@@ -124,8 +124,8 @@ void main() {
     engine.handleFieldTap(state, PitchConstants.rightGoalCenter);
     expect(state.selectedPlayer.isPressingGoal, isTrue);
 
-    // Fast-forward to halftime (90s real time = 5400 ticks)
-    for (var i = 0; i < 5500; i++) {
+    // Fast-forward to halftime (90s real time + stoppages)
+    for (var i = 0; i < 12000; i++) {
       engine.step(state, GameConfig.fixedDt);
       if (state.phase == MatchPhase.halfTime) break;
     }

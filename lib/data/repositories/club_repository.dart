@@ -35,6 +35,8 @@ class ClubRepository {
 
   ClubRepository({AssetStringLoader? assetLoader}) : _assetLoader = assetLoader;
 
+  String _stripBom(String s) => s.startsWith('\uFEFF') ? s.substring(1) : s;
+
   LeagueDataset parseSplitJson({
     required String leaguesJson,
     required String clubsJson,
@@ -42,9 +44,12 @@ class ClubRepository {
     String? tuningJson,
     String? narrationJson,
   }) {
-    final rawLeagues = jsonDecode(leaguesJson) as List<dynamic>;
-    final rawClubs = jsonDecode(clubsJson) as List<dynamic>;
-    final rawPlayers = jsonDecode(playersJson) as List<dynamic>;
+    final decodedLeagues = jsonDecode(_stripBom(leaguesJson));
+    final rawLeagues = decodedLeagues is List<dynamic>
+        ? decodedLeagues
+        : <dynamic>[decodedLeagues];
+    final rawClubs = jsonDecode(_stripBom(clubsJson)) as List<dynamic>;
+    final rawPlayers = jsonDecode(_stripBom(playersJson)) as List<dynamic>;
 
     final players = rawPlayers
         .map((p) => Player.fromJson(p as Map<String, dynamic>))
@@ -80,10 +85,10 @@ class ClubRepository {
     );
 
     final tuning = tuningJson != null
-        ? jsonDecode(tuningJson) as Map<String, dynamic>
+        ? jsonDecode(_stripBom(tuningJson)) as Map<String, dynamic>
         : const <String, dynamic>{};
     final narration = narrationJson != null
-        ? jsonDecode(narrationJson) as Map<String, dynamic>
+        ? jsonDecode(_stripBom(narrationJson)) as Map<String, dynamic>
         : const <String, dynamic>{};
 
     final dataset = LeagueDataset(

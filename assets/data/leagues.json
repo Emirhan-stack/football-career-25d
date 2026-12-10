@@ -1,18 +1,20 @@
-﻿{
-    "totalWeeks":  18,
-    "teamIds":  [
-                    "galatasaray",
-                    "fenerbahce",
-                    "besiktas",
-                    "trabzonspor",
-                    "real_madrid",
-                    "barcelona",
-                    "man_city",
-                    "liverpool",
-                    "inter",
-                    "bayern"
-                ],
-    "name":  "Elite 5v5 Championship",
-    "id":  "elite_5v5_league",
-    "country":  "International"
-}
+[
+  {
+    "id": "elite_5v5_league",
+    "name": "Elite 5v5 Championship",
+    "country": "International",
+    "totalWeeks": 18,
+    "teamIds": [
+      "galatasaray",
+      "fenerbahce",
+      "besiktas",
+      "trabzonspor",
+      "real_madrid",
+      "barcelona",
+      "man_city",
+      "liverpool",
+      "inter",
+      "bayern"
+    ]
+  }
+]
