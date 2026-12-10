@@ -1,0 +1,72 @@
+name: Flutter CI (Test, Web & Android)
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Static analysis
+        run: flutter analyze
+
+      - name: Run unit tests
+        run: flutter test
+
+      - name: Generate Android and Web runners
+        run: flutter create . --platforms=android,web
+
+      - name: Build Android Release APK
+        run: flutter build apk --release
+
+      - name: Build Web Release
+        run: flutter build web --release
+
+      - name: Upload Android APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: football-career-25d-android-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Upload Web Build Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: football-career-25d-web
+          path: build/web
+
+  ios-build-check:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Generate iOS runner and verify no-codesign build
+        run: |
+          flutter create . --platforms=ios
+          flutter build ios --no-codesign
