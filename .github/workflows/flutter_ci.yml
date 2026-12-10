@@ -30,7 +30,9 @@ jobs:
         run: flutter test
 
       - name: Generate Android and Web runners
-        run: flutter create . --platforms=android,web
+        run: |
+          flutter create . --platforms=android,web
+          sed -i 's/android:launchMode=/android:screenOrientation="sensorLandscape" android:launchMode=/' android/app/src/main/AndroidManifest.xml
 
       - name: Build Android Release APK
         run: flutter build apk --release
