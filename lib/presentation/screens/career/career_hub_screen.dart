@@ -95,14 +95,15 @@ class _CareerHubScreenState extends State<CareerHubScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        toolbarHeight: 46,
         title: Text('${userClub.name} • Hafta ${_career.currentWeek.clamp(1, 18)}/18'),
       ),
       body: Column(
         children: [
           Container(
             width: double.infinity,
-            margin: const EdgeInsets.all(12),
-            padding: const EdgeInsets.all(14),
+            margin: const EdgeInsets.fromLTRB(12, 6, 12, 6),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
               color: const Color(0xFF162436),
               borderRadius: BorderRadius.circular(14),
