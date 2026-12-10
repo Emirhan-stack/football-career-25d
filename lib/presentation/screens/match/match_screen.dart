@@ -38,6 +38,7 @@ class _MatchScreenState extends State<MatchScreen>
   final BallRenderer _ballRenderer = const BallRenderer();
   final EffectsRenderer _effectsRenderer = const EffectsRenderer();
   bool _fullTimeDialogShown = false;
+  bool _rotateHintDismissed = false;
 
   @override
   void initState() {
@@ -270,6 +271,29 @@ class _MatchScreenState extends State<MatchScreen>
                   ),
                 ),
               ),
+              if (viewportSize.height > viewportSize.width && !_rotateHintDismissed)
+                Positioned(
+                  top: 62,
+                  left: 16,
+                  right: 16,
+                  child: Center(
+                    child: Material(
+                      color: const Color(0xE0132030),
+                      borderRadius: BorderRadius.circular(20),
+                      child: InkWell(
+                        onTap: () => setState(() => _rotateHintDismissed = true),
+                        borderRadius: BorderRadius.circular(20),
+                        child: const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                          child: Text(
+                            '📱 Yatay oynamak için telefonu yan çevirin (kapatmak için dokun)',
+                            style: TextStyle(color: Colors.amberAccent, fontSize: 11.5),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
             ],
           );
         },
