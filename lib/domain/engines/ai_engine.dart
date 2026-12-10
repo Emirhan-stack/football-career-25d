@@ -317,7 +317,7 @@ class AiEngine {
     const wt = 0.80;
 
     final choices = <_UtilityChoice>[];
-    final targetGoal = PitchConstants.leftGoalCenter;
+    const targetGoal = PitchConstants.leftGoalCenter;
     final distToGoal = carrier.position.distanceTo(targetGoal);
 
     // Option 1: Shoot
