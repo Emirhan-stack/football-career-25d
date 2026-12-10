@@ -7,14 +7,20 @@ import '../../domain/models/match.dart';
 class MatchScoreboard extends StatelessWidget {
   final MatchState state;
   final bool isPaused;
+  final bool showDebugAi;
+  final bool isPlayingReplay;
   final VoidCallback onTogglePause;
+  final VoidCallback onToggleDebugAi;
   final VoidCallback onExit;
 
   const MatchScoreboard({
     super.key,
     required this.state,
     required this.isPaused,
+    required this.showDebugAi,
+    required this.isPlayingReplay,
     required this.onTogglePause,
+    required this.onToggleDebugAi,
     required this.onExit,
   });
 
@@ -43,12 +49,34 @@ class MatchScoreboard extends StatelessWidget {
               decoration: BoxDecoration(
                 color: const Color(0xD90E1722),
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: Colors.white24),
+                border: Border.all(
+                  color: isPlayingReplay ? Colors.amberAccent : Colors.white24,
+                ),
               ),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  if (isPlayingReplay)
+                    Container(
+                      margin: const EdgeInsets.only(right: 8),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.redAccent,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: const Text(
+                        'TEKRAR',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ),
                   _TeamTag(
                     shortName: state.homeTeam.shortName,
                     color: homeColor,
@@ -90,17 +118,34 @@ class MatchScoreboard extends StatelessWidget {
                 ],
               ),
             ),
-            IconButton(
-              onPressed: onTogglePause,
-              style: IconButton.styleFrom(
-                backgroundColor: Colors.black54,
-                foregroundColor: Colors.white,
-              ),
-              icon: Icon(
-                isPaused ? Icons.play_arrow_rounded : Icons.pause_rounded,
-                size: 22,
-              ),
-              tooltip: isPaused ? 'Devam Et' : 'Duraklat',
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  onPressed: onToggleDebugAi,
+                  style: IconButton.styleFrom(
+                    backgroundColor: showDebugAi
+                        ? Colors.amber.withAlpha(180)
+                        : Colors.black54,
+                    foregroundColor: Colors.white,
+                  ),
+                  icon: const Icon(Icons.bug_report_outlined, size: 19),
+                  tooltip: 'YZ Hata Ayıklama',
+                ),
+                const SizedBox(width: 6),
+                IconButton(
+                  onPressed: onTogglePause,
+                  style: IconButton.styleFrom(
+                    backgroundColor: Colors.black54,
+                    foregroundColor: Colors.white,
+                  ),
+                  icon: Icon(
+                    isPaused ? Icons.play_arrow_rounded : Icons.pause_rounded,
+                    size: 22,
+                  ),
+                  tooltip: isPaused ? 'Devam Et' : 'Duraklat',
+                ),
+              ],
             ),
           ],
         ),

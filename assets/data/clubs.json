@@ -1,0 +1,122 @@
+﻿[
+    {
+        "shortName":  "GS",
+        "id":  "galatasaray",
+        "tactic":  "attacking",
+        "budgetMillions":  4,
+        "clubPrestige":  5,
+        "primaryColorHex":  "#A90432",
+        "gkColorHex":  "#1B5E20",
+        "name":  "Galatasaray",
+        "country":  "Türkiye",
+        "secondaryColorHex":  "#FDB912"
+    },
+    {
+        "shortName":  "FB",
+        "id":  "fenerbahce",
+        "tactic":  "highPress",
+        "budgetMillions":  4,
+        "clubPrestige":  5,
+        "primaryColorHex":  "#002B5C",
+        "gkColorHex":  "#E65100",
+        "name":  "Fenerbahçe",
+        "country":  "Türkiye",
+        "secondaryColorHex":  "#FFED00"
+    },
+    {
+        "shortName":  "BJK",
+        "id":  "besiktas",
+        "tactic":  "counterAttack",
+        "budgetMillions":  3,
+        "clubPrestige":  5,
+        "primaryColorHex":  "#141414",
+        "gkColorHex":  "#00838F",
+        "name":  "Beşiktaş",
+        "country":  "Türkiye",
+        "secondaryColorHex":  "#F5F5F5"
+    },
+    {
+        "shortName":  "TS",
+        "id":  "trabzonspor",
+        "tactic":  "balanced",
+        "budgetMillions":  2,
+        "clubPrestige":  5,
+        "primaryColorHex":  "#6E132B",
+        "gkColorHex":  "#33691E",
+        "name":  "Trabzonspor",
+        "country":  "Türkiye",
+        "secondaryColorHex":  "#3AB0E2"
+    },
+    {
+        "shortName":  "RMA",
+        "id":  "real_madrid",
+        "tactic":  "attacking",
+        "budgetMillions":  8,
+        "clubPrestige":  6,
+        "primaryColorHex":  "#F5F7FA",
+        "gkColorHex":  "#0277BD",
+        "name":  "Real Madrid",
+        "country":  "İspanya",
+        "secondaryColorHex":  "#FEBE10"
+    },
+    {
+        "shortName":  "BAR",
+        "id":  "barcelona",
+        "tactic":  "highPress",
+        "budgetMillions":  6,
+        "clubPrestige":  6,
+        "primaryColorHex":  "#004D98",
+        "gkColorHex":  "#2E7D32",
+        "name":  "Barcelona",
+        "country":  "İspanya",
+        "secondaryColorHex":  "#A50044"
+    },
+    {
+        "shortName":  "MCI",
+        "id":  "man_city",
+        "tactic":  "balanced",
+        "budgetMillions":  8,
+        "clubPrestige":  6,
+        "primaryColorHex":  "#6CABDD",
+        "gkColorHex":  "#512DA8",
+        "name":  "Manchester City",
+        "country":  "İngiltere",
+        "secondaryColorHex":  "#1C2C5B"
+    },
+    {
+        "shortName":  "LIV",
+        "id":  "liverpool",
+        "tactic":  "highPress",
+        "budgetMillions":  7,
+        "clubPrestige":  6,
+        "primaryColorHex":  "#C8102E",
+        "gkColorHex":  "#263238",
+        "name":  "Liverpool",
+        "country":  "İngiltere",
+        "secondaryColorHex":  "#F6EB61"
+    },
+    {
+        "shortName":  "INT",
+        "id":  "inter",
+        "tactic":  "defensive",
+        "budgetMillions":  5,
+        "clubPrestige":  6,
+        "primaryColorHex":  "#010E80",
+        "gkColorHex":  "#F9A825",
+        "name":  "Inter",
+        "country":  "İtalya",
+        "secondaryColorHex":  "#141414"
+    },
+    {
+        "shortName":  "BAY",
+        "id":  "bayern",
+        "tactic":  "attacking",
+        "budgetMillions":  7,
+        "clubPrestige":  6,
+        "primaryColorHex":  "#DC052D",
+        "gkColorHex":  "#00695C",
+        "name":  "Bayern München",
+        "country":  "Almanya",
+        "secondaryColorHex":  "#FFFFFF"
+    }
+]

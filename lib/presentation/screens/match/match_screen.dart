@@ -4,21 +4,26 @@ import '../../../core/constants/pitch_constants.dart';
 import '../../../domain/models/match.dart';
 import '../../../domain/models/team.dart';
 import '../../game/ball_renderer.dart';
+import '../../game/effects_renderer.dart';
 import '../../game/game_controller.dart';
 import '../../game/pitch_renderer.dart';
 import '../../game/player_renderer.dart';
 import '../../widgets/match_controls.dart';
 import '../../widgets/match_scoreboard.dart';
 
-/// Playable 5v5 2.5D isometric match screen driven by [GameController].
+/// Playable 5v5 2.5D isometric match screen driven by 60Hz [GameController].
 class MatchScreen extends StatefulWidget {
   final Team homeTeam;
   final Team awayTeam;
+  final DifficultyLevel difficulty;
+  final int seed;
 
   const MatchScreen({
     super.key,
     required this.homeTeam,
     required this.awayTeam,
+    this.difficulty = DifficultyLevel.normal,
+    this.seed = 1337,
   });
 
   @override
@@ -28,9 +33,10 @@ class MatchScreen extends StatefulWidget {
 class _MatchScreenState extends State<MatchScreen>
     with SingleTickerProviderStateMixin {
   late final GameController _controller;
-  final PitchRenderer _pitchRenderer = const PitchRenderer();
+  final PitchRenderer _pitchRenderer = PitchRenderer();
   final PlayerRenderer _playerRenderer = const PlayerRenderer();
   final BallRenderer _ballRenderer = const BallRenderer();
+  final EffectsRenderer _effectsRenderer = const EffectsRenderer();
   bool _fullTimeDialogShown = false;
 
   @override
@@ -39,6 +45,8 @@ class _MatchScreenState extends State<MatchScreen>
     _controller = GameController(
       homeTeam: widget.homeTeam,
       awayTeam: widget.awayTeam,
+      difficulty: widget.difficulty,
+      seed: widget.seed,
     );
     _controller.addListener(_onStateChanged);
     _controller.start(this);
@@ -65,6 +73,8 @@ class _MatchScreenState extends State<MatchScreen>
   void _showFullTimeSummary() {
     final result = _controller.buildResult();
     final stats = result.statistics;
+    final goalEvents =
+        result.events.where((e) => e.type == MatchEventType.goal).toList();
 
     showDialog<void>(
       context: context,
@@ -77,7 +87,7 @@ class _MatchScreenState extends State<MatchScreen>
             style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
           ),
           content: SizedBox(
-            width: 340,
+            width: 350,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -92,24 +102,23 @@ class _MatchScreenState extends State<MatchScreen>
                   '%${stats.homePossessionPercent}',
                   '%${stats.awayPossessionPercent}',
                 ),
+                _statRow('Pas', '${stats.homePasses}', '${stats.awayPasses}'),
+                _statRow('Kurtarış', '${stats.homeSaves}', '${stats.awaySaves}'),
                 _statRow('Korner', '${stats.homeCorners}', '${stats.awayCorners}'),
-                if (result.events.isNotEmpty) ...[
-                  const Divider(color: Colors.white24, height: 20),
+                if (goalEvents.isNotEmpty) ...[
+                  const Divider(color: Colors.white24, height: 18),
                   ConstrainedBox(
-                    constraints: const BoxConstraints(maxHeight: 130),
+                    constraints: const BoxConstraints(maxHeight: 120),
                     child: ListView.builder(
                       shrinkWrap: true,
-                      itemCount: result.events.length,
-                      itemBuilder: (_, i) {
-                        final ev = result.events[i];
-                        return Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 2),
-                          child: Text(
-                            ev.description,
-                            style: const TextStyle(color: Colors.white70, fontSize: 12),
-                          ),
-                        );
-                      },
+                      itemCount: goalEvents.length,
+                      itemBuilder: (_, i) => Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 2),
+                        child: Text(
+                          goalEvents[i].description,
+                          style: const TextStyle(color: Colors.white70, fontSize: 12),
+                        ),
+                      ),
                     ),
                   ),
                 ],
@@ -120,9 +129,9 @@ class _MatchScreenState extends State<MatchScreen>
             TextButton(
               onPressed: () {
                 Navigator.of(ctx).pop();
-                Navigator.of(context).pop();
+                Navigator.of(context).pop(result);
               },
-              child: const Text('Menüye Dön'),
+              child: const Text('Tamam'),
             ),
           ],
         );
@@ -132,7 +141,7 @@ class _MatchScreenState extends State<MatchScreen>
 
   Widget _statRow(String label, String homeVal, String awayVal) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: 3.5),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -149,24 +158,27 @@ class _MatchScreenState extends State<MatchScreen>
     final state = _controller.state;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0D1724),
+      backgroundColor: const Color(0xFF0A121D),
       body: LayoutBuilder(
         builder: (context, constraints) {
           final viewportSize = Size(constraints.maxWidth, constraints.maxHeight);
           return Stack(
             children: [
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTapDown: (details) {
-                  _controller.handleScreenTap(details.localPosition, viewportSize);
-                },
-                child: CustomPaint(
-                  size: viewportSize,
-                  painter: _MatchCanvasPainter(
-                    controller: _controller,
-                    pitchRenderer: _pitchRenderer,
-                    playerRenderer: _playerRenderer,
-                    ballRenderer: _ballRenderer,
+              RepaintBoundary(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTapDown: (details) {
+                    _controller.handleScreenTap(details.localPosition, viewportSize);
+                  },
+                  child: CustomPaint(
+                    size: viewportSize,
+                    painter: _MatchCanvasPainter(
+                      controller: _controller,
+                      pitchRenderer: _pitchRenderer,
+                      playerRenderer: _playerRenderer,
+                      ballRenderer: _ballRenderer,
+                      effectsRenderer: _effectsRenderer,
+                    ),
                   ),
                 ),
               ),
@@ -174,46 +186,88 @@ class _MatchScreenState extends State<MatchScreen>
                 top: 0,
                 left: 0,
                 right: 0,
-                child: MatchScoreboard(
-                  state: state,
-                  isPaused: _controller.isPaused,
-                  onTogglePause: _controller.togglePause,
-                  onExit: () => Navigator.of(context).pop(),
+                child: RepaintBoundary(
+                  child: MatchScoreboard(
+                    state: state,
+                    isPaused: _controller.isPaused,
+                    showDebugAi: _controller.showDebugAi,
+                    isPlayingReplay: _controller.isPlayingReplay,
+                    onTogglePause: _controller.togglePause,
+                    onToggleDebugAi: _controller.toggleDebugAi,
+                    onExit: () => Navigator.of(context).pop(),
+                  ),
                 ),
               ),
               if (state.statusBanner != null)
                 Center(
-                  child: IgnorePointer(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 24,
-                        vertical: 12,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xCC0D1724),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: Colors.amberAccent, width: 1.5),
-                      ),
-                      child: Text(
-                        state.statusBanner!,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 22,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 1.0,
+                  child: state.phase == MatchPhase.halfTime
+                      ? Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 26,
+                            vertical: 18,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xE60D1724),
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(color: Colors.amberAccent, width: 1.5),
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Text(
+                                'DEVRE ARASI (45\')',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              FilledButton(
+                                onPressed: _controller.resumeSecondHalf,
+                                child: const Text('2. Yarıyı Başlat'),
+                              ),
+                            ],
+                          ),
+                        )
+                      : IgnorePointer(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 24,
+                              vertical: 12,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xCC0D1724),
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: Colors.amberAccent,
+                                width: 1.5,
+                              ),
+                            ),
+                            child: Text(
+                              state.statusBanner!,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 22,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 1.0,
+                              ),
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                  ),
                 ),
               Positioned(
                 bottom: 0,
                 left: 0,
                 right: 0,
-                child: MatchControls(
-                  state: state,
-                  onQuickPass: _controller.quickPass,
-                  onQuickShoot: _controller.quickShoot,
+                child: RepaintBoundary(
+                  child: MatchControls(
+                    state: state,
+                    isPlayingReplay: _controller.isPlayingReplay,
+                    onQuickPass: _controller.quickPass,
+                    onQuickShoot: _controller.quickShoot,
+                    onReplayGoal: _controller.triggerLastGoalReplay,
+                  ),
                 ),
               ),
             ],
@@ -236,59 +290,69 @@ class _MatchCanvasPainter extends CustomPainter {
   final PitchRenderer pitchRenderer;
   final PlayerRenderer playerRenderer;
   final BallRenderer ballRenderer;
+  final EffectsRenderer effectsRenderer;
 
   _MatchCanvasPainter({
     required this.controller,
     required this.pitchRenderer,
     required this.playerRenderer,
     required this.ballRenderer,
+    required this.effectsRenderer,
   }) : super(repaint: controller);
 
   @override
   void paint(Canvas canvas, Size size) {
     final state = controller.state;
-    final proj = controller.camera.projectionFor(size);
+    final snap = controller.displaySnapshot;
+    final iso = controller.camera.projectionFor(size);
 
-    // 1. Stadium backdrop, grass stripes, and lines
-    pitchRenderer.paintTurfAndLines(canvas, size, proj);
+    // 1. Stadium backdrop, grass stripes, and futsal lines
+    pitchRenderer.paintTurfAndLines(canvas, size, iso);
 
-    // 2. Active tap indicator on ground
-    final tapPos = controller.lastTapWorld;
-    if (tapPos != null) {
-      playerRenderer.paintMoveTarget(canvas, proj, tapPos);
-    }
+    // 2. Immediate tap feedback rings on ground
+    effectsRenderer.paintTapFeedbacks(canvas, iso, state.tapFeedbacks);
 
     // 3. Depth-sorted 2.5D entities (left goal, right goal, 10 players, ball)
     final items = <_IsoRenderItem>[
       _IsoRenderItem(
-        0.0 + PitchConstants.halfWidth,
-        (c) => pitchRenderer.paintGoal(c, proj, isLeftGoal: true),
+        PitchConstants.minX,
+        (c) => pitchRenderer.paintGoal(c, iso, isLeftGoal: true),
       ),
       _IsoRenderItem(
-        PitchConstants.length + PitchConstants.halfWidth,
-        (c) => pitchRenderer.paintGoal(c, proj, isLeftGoal: false),
+        PitchConstants.maxX,
+        (c) => pitchRenderer.paintGoal(c, iso, isLeftGoal: false),
       ),
       _IsoRenderItem(
-        state.ball.position.x + state.ball.position.y + 0.05,
-        (c) => ballRenderer.paintBall(c, proj, state.ball),
+        snap.ballPosition.x + snap.ballPosition.y + 0.04,
+        (c) => ballRenderer.paintBall(
+          c,
+          iso,
+          runtimeBall: state.ball,
+          position: snap.ballPosition,
+          spinPhase: snap.ballSpinPhase,
+        ),
       ),
     ];
 
-    for (final p in state.players) {
-      final team = p.side == MatchSide.home ? state.homeTeam : state.awayTeam;
-      final isSelected = p.player.id == state.selectedHomePlayerId;
-      final hasBall = state.ball.ownerPlayerId == p.player.id;
-      final depth = p.position.x + p.position.y;
+    for (var i = 0; i < snap.players.length && i < state.players.length; i++) {
+      final pSnap = snap.players[i];
+      final pRuntime = state.players[i];
+      final team = pSnap.side == MatchSide.home ? state.homeTeam : state.awayTeam;
+      final isSelected = pSnap.id == state.selectedHomePlayerId;
+      final hasBall = snap.ballOwnerId == pSnap.id;
+
       items.add(
         _IsoRenderItem(
-          depth,
+          pSnap.position.x + pSnap.position.y,
           (c) => playerRenderer.paintPlayer(
             c,
-            proj,
-            p,
+            iso,
+            runtimeState: pRuntime,
+            snapshot: pSnap,
             team: team,
             isSelected: isSelected,
             hasBall: hasBall,
+            showDebugAi: controller.showDebugAi,
           ),
         ),
       );
@@ -297,6 +361,15 @@ class _MatchCanvasPainter extends CustomPainter {
     items.sort((a, b) => a.depth.compareTo(b.depth));
     for (final item in items) {
       item.draw(canvas);
+    }
+
+    // 4. Goal celebration particles
+    if (state.phase == MatchPhase.goalScored) {
+      effectsRenderer.paintGoalCelebrationParticles(
+        canvas,
+        size,
+        state.phaseTimerSeconds,
+      );
     }
   }
 

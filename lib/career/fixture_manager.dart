@@ -1,6 +1,6 @@
 import '../domain/models/competition.dart';
 
-/// Generates double round-robin fixtures for a 10-club (18-week) league.
+/// Generates double round-robin fixtures using the circle method with home/away alternation.
 class FixtureManager {
   List<Fixture> generateDoubleRoundRobin(List<String> teamIds) {
     if (teamIds.length < 2) return const [];
@@ -24,8 +24,9 @@ class FixtureManager {
         final b = roundTeams[n - 1 - i];
         if (a == 'BYE' || b == 'BYE') continue;
 
-        final home = (round.isEven && i == 0) ? b : a;
-        final away = (round.isEven && i == 0) ? a : b;
+        final flip = (i == 0 && round.isEven) || (i > 0 && (round + i).isOdd);
+        final home = flip ? b : a;
+        final away = flip ? a : b;
         firstLeg.add(
           Fixture(
             id: 'w${week}_${home}_$away',

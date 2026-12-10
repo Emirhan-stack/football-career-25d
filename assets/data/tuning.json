@@ -1,0 +1,39 @@
+{
+  "simulation": {
+    "turnsPerMatch": 60,
+    "homePossessionBonus": 0.02,
+    "chanceBase": 0.42,
+    "chanceExponent": 0.90,
+    "chanceMin": 0.10,
+    "chanceMax": 0.80,
+    "shotTargetBase": 0.50,
+    "shotTargetScale": 200.0,
+    "goalBase": 0.36,
+    "goalScale": 250.0,
+    "cornerAfterSaveProb": 0.20,
+    "injuryBaseProb": 0.0004,
+    "subFatigueThreshold": 75.0,
+    "tacticModifiers": {
+      "balanced": {"atk": 1.00, "def": 1.00, "mid": 1.00, "fatigueRate": 1.00},
+      "attacking": {"atk": 1.08, "def": 0.92, "mid": 1.00, "fatigueRate": 1.10},
+      "defensive": {"atk": 0.92, "def": 1.08, "mid": 0.98, "fatigueRate": 0.90},
+      "highPress": {"atk": 1.03, "def": 1.03, "mid": 1.05, "fatigueRate": 1.30},
+      "counterAttack": {"atk": 1.05, "def": 1.02, "mid": 0.92, "fatigueRate": 1.00}
+    }
+  },
+  "career": {
+    "leagueSize": 10,
+    "totalWeeks": 18,
+    "squadMin": 8,
+    "squadMax": 10,
+    "transferWeeks": [0, 9, 10],
+    "tvRevenueMillions": 4.0,
+    "matchDayRevenueThousands": 150,
+    "moraleWinDelta": 5.0,
+    "moraleDrawDelta": 0.0,
+    "moraleLossDelta": -5.0,
+    "fatigueMatchDelta": 22.0,
+    "fatigueRestDelta": -18.0,
+    "fatigueHardTrainingDelta": 8.0
+  }
+}

@@ -1,15 +1,66 @@
 import 'player.dart';
 
-/// Tactical approach used identically by both the 5v5 AI and match simulator.
+/// Tactical approach shared identically by playable AI and simulation engine.
 enum TacticStyle {
   balanced,
   attacking,
   defensive,
   highPress,
-  counterAttack,
+  counterAttack;
+
+  String get labelTr => switch (this) {
+        TacticStyle.balanced => 'Dengeli',
+        TacticStyle.attacking => 'Hücum',
+        TacticStyle.defensive => 'Savunma',
+        TacticStyle.highPress => 'Pres',
+        TacticStyle.counterAttack => 'Kontra',
+      };
 }
 
-/// Aggregated team ratings derived from the active 5v5 squad and team state.
+/// AI difficulty levels controlling decision quality without altering player stats.
+enum DifficultyLevel {
+  easy,
+  normal,
+  hard,
+  legend;
+
+  String get labelTr => switch (this) {
+        DifficultyLevel.easy => 'Kolay',
+        DifficultyLevel.normal => 'Normal',
+        DifficultyLevel.hard => 'Zor',
+        DifficultyLevel.legend => 'Efsane',
+      };
+
+  int get decisionTickInterval => switch (this) {
+        DifficultyLevel.easy => 12, // 5 Hz
+        DifficultyLevel.normal => 8, // ~7.5 Hz
+        DifficultyLevel.hard => 6, // 10 Hz
+        DifficultyLevel.legend => 6, // 10 Hz
+      };
+
+  double get reactionDelaySeconds => switch (this) {
+        DifficultyLevel.easy => 0.35,
+        DifficultyLevel.normal => 0.15,
+        DifficultyLevel.hard => 0.05,
+        DifficultyLevel.legend => 0.0,
+      };
+
+  double get errorNoise => switch (this) {
+        DifficultyLevel.easy => 0.25,
+        DifficultyLevel.normal => 0.12,
+        DifficultyLevel.hard => 0.05,
+        DifficultyLevel.legend => 0.02,
+      };
+
+  double get pressAggression => switch (this) {
+        DifficultyLevel.easy => 0.72,
+        DifficultyLevel.normal => 1.0,
+        DifficultyLevel.hard => 1.18,
+        DifficultyLevel.legend => 1.32,
+      };
+}
+
+/// Aggregated team strength values derived from Section 7.2 & 7.3.
 class TeamStrength {
   final double attack;
   final double midfield;
@@ -26,7 +77,7 @@ class TeamStrength {
   });
 }
 
-/// Club entity containing identity, kit colors, squad, morale/form, and tactics.
+/// Club entity holding identity, kit colors, squad, form/morale/fatigue, and tactics.
 class Team {
   final String id;
   final String name;
@@ -38,9 +89,11 @@ class Team {
   final List<Player> squad;
   final List<String> startingLineupIds;
   final TacticStyle tactic;
-  final double form; // 0.50 .. 1.25 (1.00 = neutral)
-  final double morale; // 0.50 .. 1.25 (1.00 = neutral)
+  final double form; // 0..100 (neutral 50)
+  final double morale; // 0..100 (neutral 50)
+  final double avgFatigue; // 0..100 (fresh 0)
   final int budgetMillions;
+  final int clubPrestige; // 1..10
 
   const Team({
     required this.id,
@@ -53,9 +106,11 @@ class Team {
     required this.squad,
     this.startingLineupIds = const [],
     this.tactic = TacticStyle.balanced,
-    this.form = 1.0,
-    this.morale = 1.0,
+    this.form = 50.0,
+    this.morale = 50.0,
+    this.avgFatigue = 0.0,
     this.budgetMillions = 50,
+    this.clubPrestige = 7,
   });
 
   /// Returns 5 players ordered for 1-2-1 formation: [GK, DEF1, DEF2, MID, FWD].
@@ -73,9 +128,21 @@ class Team {
   }
 
   /// Picks an optimal 5-player 1-2-1 lineup (1 GK, 2 DEF, 1 MID, 1 FWD).
-  static List<Player> selectBestFive(List<Player> players) {
+  static List<Player> selectBestFive(
+    List<Player> players, {
+    Map<String, PlayerStatus>? statuses,
+  }) {
     final remaining = List<Player>.from(players)
+      ..removeWhere((p) => statuses?[p.id]?.isInjured ?? false)
       ..sort((a, b) => b.overall.compareTo(a.overall));
+
+    if (remaining.length < 5) {
+      remaining
+        ..clear()
+        ..addAll(players)
+        ..sort((a, b) => b.overall.compareTo(a.overall));
+    }
+
     final selected = <Player>[];
 
     Player? pickBest(bool Function(Player) predicate) {
@@ -99,45 +166,63 @@ class Team {
     return selected;
   }
 
-  /// Computes tactical & attribute-based team strengths shared across engines.
-  TeamStrength computeStrength({double fatigueMultiplier = 1.0}) {
+  /// Computes Section 7.2 & 7.3 team strengths shared across playable & simulated matches.
+  TeamStrength computeStrength({
+    double? overrideForm,
+    double? overrideMorale,
+    double? overrideFatigue,
+  }) {
     final five = startingFive;
-    if (five.isEmpty) {
+    if (five.length < 5) {
       return const TeamStrength(
-        attack: 60,
-        midfield: 60,
-        defense: 60,
-        goalkeeper: 60,
-        overall: 60,
+        attack: 65,
+        midfield: 65,
+        defense: 65,
+        goalkeeper: 65,
+        overall: 65,
       );
     }
 
-    final gk = five.first;
-    final outfield = five.length > 1 ? five.sublist(1) : five;
+    final gk = five[0];
+    final d1 = five[1];
+    final d2 = five[2];
+    final mid = five[3];
+    final fwd = five[4];
 
-    double avg(Iterable<num> values) =>
-        values.isEmpty ? 60.0 : values.reduce((a, b) => a + b) / values.length;
+    final avgDefAtk = (d1.atkRating + d2.atkRating) * 0.5;
+    final avgDefDef = (d1.defRating + d2.defRating) * 0.5;
+    final fwdAtk = (fwd.atkRating * 0.65 + mid.atkRating * 0.35);
+    final fwdDef = (fwd.defRating * 0.5 + mid.defRating * 0.5);
 
-    final rawAttack = avg(outfield.map((p) => (p.shooting * 0.55 + p.dribbling * 0.25 + p.speed * 0.20)));
-    final rawMidfield = avg(outfield.map((p) => (p.passing * 0.5 + p.dribbling * 0.3 + p.stamina * 0.2)));
-    final rawDefense = avg(outfield.map((p) => (p.defending * 0.55 + p.physical * 0.3 + p.speed * 0.15)));
-    final rawGk = gk.overall * 0.65 + gk.defending * 0.2 + gk.physical * 0.15;
+    final rawAtk = 0.60 * fwdAtk + 0.40 * avgDefAtk;
+    final rawDef = 0.65 * avgDefDef + 0.35 * fwdDef;
+    final rawMid =
+        0.30 * d1.midRating + 0.30 * d2.midRating + 0.40 * ((mid.midRating + fwd.midRating) * 0.5);
+    final rawGk = gk.gkRating;
 
-    final statusFactor = ((form + morale) * 0.5) * fatigueMultiplier;
+    final f = (overrideForm ?? form).clamp(0.0, 100.0);
+    final mo = (overrideMorale ?? morale).clamp(0.0, 100.0);
+    final fa = (overrideFatigue ?? avgFatigue).clamp(0.0, 100.0);
 
-    final (atkMod, midMod, defMod) = switch (tactic) {
-      TacticStyle.balanced => (1.0, 1.0, 1.0),
-      TacticStyle.attacking => (1.08, 1.02, 0.92),
-      TacticStyle.defensive => (0.91, 0.98, 1.09),
-      TacticStyle.highPress => (1.05, 1.06, 0.96),
-      TacticStyle.counterAttack => (1.03, 0.95, 1.04),
+    final statusMult =
+        ((1.0 + 0.004 * (f - 50.0)) *
+                (1.0 + 0.002 * (mo - 50.0)) *
+                (1.0 - 0.0015 * fa))
+            .clamp(0.70, 1.22);
+
+    final (atkMod, defMod, midMod) = switch (tactic) {
+      TacticStyle.balanced => (1.00, 1.00, 1.00),
+      TacticStyle.attacking => (1.08, 0.92, 1.00),
+      TacticStyle.defensive => (0.92, 1.08, 0.98),
+      TacticStyle.highPress => (1.03, 1.03, 1.05),
+      TacticStyle.counterAttack => (1.05, 1.02, 0.92),
     };
 
-    final attack = rawAttack * statusFactor * atkMod;
-    final midfield = rawMidfield * statusFactor * midMod;
-    final defense = rawDefense * statusFactor * defMod;
-    final goalkeeper = rawGk * statusFactor;
-    final overall = (attack + midfield + defense + goalkeeper) / 4.0;
+    final attack = rawAtk * statusMult * atkMod;
+    final defense = rawDef * statusMult * defMod;
+    final midfield = rawMid * statusMult * midMod;
+    final goalkeeper = rawGk * statusMult;
+    final overall = (attack + midfield + defense + goalkeeper) * 0.25;
 
     return TeamStrength(
       attack: attack,
@@ -172,11 +257,30 @@ class Team {
               .toList() ??
           const [],
       tactic: tactic,
-      form: (json['form'] as num?)?.toDouble() ?? 1.0,
-      morale: (json['morale'] as num?)?.toDouble() ?? 1.0,
-      budgetMillions: (json['budgetMillions'] as num?)?.toInt() ?? 50,
+      form: (json['form'] as num?)?.toDouble() ?? 50.0,
+      morale: (json['morale'] as num?)?.toDouble() ?? 50.0,
+      avgFatigue: (json['avgFatigue'] as num?)?.toDouble() ?? 0.0,
+      budgetMillions: (json['budgetMillions'] as num?)?.toInt() ?? 5,
+      clubPrestige: (json['clubPrestige'] as num?)?.toInt() ?? 7,
     );
   }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'shortName': shortName,
+        'country': country,
+        'primaryColorHex': primaryColorHex,
+        'secondaryColorHex': secondaryColorHex,
+        'gkColorHex': gkColorHex,
+        'startingLineupIds': startingLineupIds,
+        'tactic': tactic.name,
+        'form': form,
+        'morale': morale,
+        'avgFatigue': avgFatigue,
+        'budgetMillions': budgetMillions,
+        'clubPrestige': clubPrestige,
+      };
 
   Team copyWith({
     List<Player>? squad,
@@ -184,7 +288,9 @@ class Team {
     TacticStyle? tactic,
     double? form,
     double? morale,
+    double? avgFatigue,
     int? budgetMillions,
+    int? clubPrestige,
   }) {
     return Team(
       id: id,
@@ -199,7 +305,9 @@ class Team {
       tactic: tactic ?? this.tactic,
       form: form ?? this.form,
       morale: morale ?? this.morale,
+      avgFatigue: avgFatigue ?? this.avgFatigue,
       budgetMillions: budgetMillions ?? this.budgetMillions,
+      clubPrestige: clubPrestige ?? this.clubPrestige,
     );
   }
 }

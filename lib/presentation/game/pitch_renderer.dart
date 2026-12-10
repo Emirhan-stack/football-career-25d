@@ -4,327 +4,285 @@ import 'dart:ui';
 import 'package:flutter/painting.dart' show Alignment, LinearGradient;
 
 import '../../core/constants/pitch_constants.dart';
-import '../../core/math/isometric_projection.dart';
+import '../../core/math/iso.dart';
 import '../../core/math/vec2.dart';
 import '../../core/math/vec3.dart';
 
-/// Renders the 2.5D isometric stadium floor, striped turf, pitch lines, and goals.
+/// Renders the 2.5D isometric stadium atmosphere, striped futsal pitch,
+/// 6m semicircle penalty arcs, and split-layer goals for accurate depth sorting.
 class PitchRenderer {
-  const PitchRenderer();
+  final Paint _bgPaint = Paint();
+  final Paint _apronPaint = Paint()..color = const Color(0xFF1A3127);
+  final Paint _slabFrontPaint = Paint()..color = const Color(0xFF163520);
+  final Paint _slabSidePaint = Paint()..color = const Color(0xFF102818);
+  final Paint _standPaint = Paint()..color = const Color(0xFF182636);
+  final Paint _adBoardPaint = Paint()..color = const Color(0xFF23384F);
+  final Paint _grassLight = Paint()..color = const Color(0xFF338A38);
+  final Paint _grassDark = Paint()..color = const Color(0xFF2B7830);
+  final Paint _linePaint = Paint()
+    ..color = const Color(0xEBFFFFFF)
+    ..style = PaintingStyle.stroke
+    ..strokeJoin = StrokeJoin.round;
+  final Paint _netFill = Paint()..color = const Color(0x28FFFFFF);
+  final Paint _netGrid = Paint()
+    ..color = const Color(0x55E0E0E0)
+    ..strokeWidth = 0.85
+    ..style = PaintingStyle.stroke;
+
+  PitchRenderer();
 
   void paintTurfAndLines(
     Canvas canvas,
     Size size,
-    IsometricProjection proj,
+    IsoTransform iso,
   ) {
-    // Deep stadium background
-    final bgPaint = Paint()
-      ..shader = const LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [Color(0xFF0D1724), Color(0xFF152538)],
-      ).createShader(Offset.zero & size);
-    canvas.drawRect(Offset.zero & size, bgPaint);
+    // 1. Night stadium floodlit backdrop
+    _bgPaint.shader = const LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: [Color(0xFF0A121D), Color(0xFF142436)],
+    ).createShader(Offset.zero & size);
+    canvas.drawRect(Offset.zero & size, _bgPaint);
 
-    // Outer stadium apron
+    // 2. Subtle stadium tribune bands along far sides
     _drawGroundQuad(
       canvas,
-      proj,
-      -2.2,
-      -2.2,
-      PitchConstants.length + 2.2,
-      PitchConstants.width + 2.2,
-      Paint()..color = const Color(0xFF1F362C),
+      iso,
+      PitchConstants.minX - 4.5,
+      PitchConstants.minY - 4.5,
+      PitchConstants.maxX + 4.5,
+      PitchConstants.maxY + 4.5,
+      _standPaint,
     );
 
-    // 3D turf slab thickness along near edges (y = width and x = length)
-    _drawSlabEdge(canvas, proj);
+    // Outer turf apron
+    _drawGroundQuad(
+      canvas,
+      iso,
+      PitchConstants.minX - 2.0,
+      PitchConstants.minY - 2.0,
+      PitchConstants.maxX + 2.0,
+      PitchConstants.maxY + 2.0,
+      _apronPaint,
+    );
 
-    // Alternating mowed grass stripes across pitch length
+    // Low perimeter advertising boards on far edges
+    _drawAdBoards(canvas, iso);
+
+    // 3D turf slab lip on near edges
+    _drawSlabEdge(canvas, iso);
+
+    // 3. Alternating mowed grass stripes (10 bands across 40m length)
     const stripeCount = 10;
-    final stripeLength = PitchConstants.length / stripeCount;
+    const stripeW = PitchConstants.length / stripeCount;
     for (var i = 0; i < stripeCount; i++) {
-      final x0 = i * stripeLength;
-      final x1 = x0 + stripeLength;
-      final color = i.isEven
-          ? const Color(0xFF2E7D32)
-          : const Color(0xFF348C38);
+      final x0 = PitchConstants.minX + i * stripeW;
+      final x1 = x0 + stripeW;
       _drawGroundQuad(
         canvas,
-        proj,
+        iso,
         x0,
-        0.0,
+        PitchConstants.minY,
         x1,
-        PitchConstants.width,
-        Paint()..color = color,
+        PitchConstants.maxY,
+        i.isEven ? _grassDark : _grassLight,
       );
     }
 
-    _drawPitchMarkings(canvas, proj);
-    _drawCornerFlags(canvas, proj);
+    _drawPitchMarkings(canvas, iso);
+    _drawCornerFlags(canvas, iso);
   }
 
-  void _drawSlabEdge(Canvas canvas, IsometricProjection proj) {
-    const depthZ = -0.85;
-    final edgePaint1 = Paint()..color = const Color(0xFF183B22);
-    final edgePaint2 = Paint()..color = const Color(0xFF122C1A);
+  void _drawAdBoards(Canvas canvas, IsoTransform iso) {
+    const h = 0.65;
+    // Far sideline (y = minY - 1.5)
+    final a = iso.worldToScreen(const Vec3(PitchConstants.minX - 1.5, PitchConstants.minY - 1.5, 0));
+    final b = iso.worldToScreen(const Vec3(PitchConstants.maxX + 1.5, PitchConstants.minY - 1.5, 0));
+    final c = iso.worldToScreen(const Vec3(PitchConstants.maxX + 1.5, PitchConstants.minY - 1.5, h));
+    final d = iso.worldToScreen(const Vec3(PitchConstants.minX - 1.5, PitchConstants.minY - 1.5, h));
+    canvas.drawPath(Path()..addPolygon([a, b, c, d], true), _adBoardPaint);
 
-    // Near-left edge (y = width)
-    final p1 = proj.worldToScreen(const Vec3(-2.2, PitchConstants.width + 2.2, 0));
-    final p2 = proj.worldToScreen(
-      const Vec3(PitchConstants.length + 2.2, PitchConstants.width + 2.2, 0),
-    );
-    final p3 = proj.worldToScreen(
-      const Vec3(PitchConstants.length + 2.2, PitchConstants.width + 2.2, depthZ),
-    );
-    final p4 = proj.worldToScreen(const Vec3(-2.2, PitchConstants.width + 2.2, depthZ));
-    canvas.drawPath(
-      Path()..addPolygon([p1, p2, p3, p4], true),
-      edgePaint1,
-    );
-
-    // Near-right edge (x = length)
-    final q1 = p2;
-    final q2 = proj.worldToScreen(const Vec3(PitchConstants.length + 2.2, -2.2, 0));
-    final q3 = proj.worldToScreen(
-      const Vec3(PitchConstants.length + 2.2, -2.2, depthZ),
-    );
-    final q4 = p3;
-    canvas.drawPath(
-      Path()..addPolygon([q1, q2, q3, q4], true),
-      edgePaint2,
-    );
+    // Far endline (x = minX - 1.5)
+    final e = iso.worldToScreen(const Vec3(PitchConstants.minX - 1.5, PitchConstants.maxY + 1.5, 0));
+    final f = iso.worldToScreen(const Vec3(PitchConstants.minX - 1.5, PitchConstants.maxY + 1.5, h));
+    canvas.drawPath(Path()..addPolygon([a, e, f, d], true), _adBoardPaint);
   }
 
-  void _drawPitchMarkings(Canvas canvas, IsometricProjection proj) {
-    final linePaint = Paint()
-      ..color = const Color(0xE6FFFFFF)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = (proj.zoom * 0.08).clamp(1.2, 2.6)
-      ..strokeJoin = StrokeJoin.round;
+  void _drawSlabEdge(Canvas canvas, IsoTransform iso) {
+    const depthZ = -0.80;
+    final p1 = iso.worldToScreen(const Vec3(PitchConstants.minX - 2.0, PitchConstants.maxY + 2.0, 0));
+    final p2 = iso.worldToScreen(const Vec3(PitchConstants.maxX + 2.0, PitchConstants.maxY + 2.0, 0));
+    final p3 = iso.worldToScreen(const Vec3(PitchConstants.maxX + 2.0, PitchConstants.maxY + 2.0, depthZ));
+    final p4 = iso.worldToScreen(const Vec3(PitchConstants.minX - 2.0, PitchConstants.maxY + 2.0, depthZ));
+    canvas.drawPath(Path()..addPolygon([p1, p2, p3, p4], true), _slabFrontPaint);
 
-    // Outer boundary
-    _drawWorldRectOutline(
-      canvas,
-      proj,
-      0.0,
-      0.0,
-      PitchConstants.length,
-      PitchConstants.width,
-      linePaint,
-    );
+    final q2 = iso.worldToScreen(const Vec3(PitchConstants.maxX + 2.0, PitchConstants.minY - 2.0, 0));
+    final q3 = iso.worldToScreen(const Vec3(PitchConstants.maxX + 2.0, PitchConstants.minY - 2.0, depthZ));
+    canvas.drawPath(Path()..addPolygon([p2, q2, q3, p3], true), _slabSidePaint);
+  }
+
+  void _drawPitchMarkings(Canvas canvas, IsoTransform iso) {
+    _linePaint.strokeWidth = (iso.scale * 0.075).clamp(1.2, 2.5);
+
+    // Outer pitch rectangle
+    final boundary = Path()
+      ..addPolygon([
+        iso.groundToScreen(const Vec2(PitchConstants.minX, PitchConstants.minY)),
+        iso.groundToScreen(const Vec2(PitchConstants.maxX, PitchConstants.minY)),
+        iso.groundToScreen(const Vec2(PitchConstants.maxX, PitchConstants.maxY)),
+        iso.groundToScreen(const Vec2(PitchConstants.minX, PitchConstants.maxY)),
+      ], true);
+    canvas.drawPath(boundary, _linePaint);
 
     // Halfway line
-    _drawLine(
-      canvas,
-      proj,
-      const Vec2(PitchConstants.halfLength, 0.0),
-      const Vec2(PitchConstants.halfLength, PitchConstants.width),
-      linePaint,
+    canvas.drawLine(
+      iso.groundToScreen(const Vec2(0.0, PitchConstants.minY)),
+      iso.groundToScreen(const Vec2(0.0, PitchConstants.maxY)),
+      _linePaint,
     );
 
-    // Center circle + spot
+    // Center circle & spot
     _drawProjectedArc(
       canvas,
-      proj,
+      iso,
       PitchConstants.center,
       PitchConstants.centerCircleRadius,
-      0.0,
+      0,
       math.pi * 2.0,
-      linePaint,
+      _linePaint,
     );
     canvas.drawCircle(
-      proj.groundToScreen(PitchConstants.center),
-      (proj.zoom * 0.16).clamp(2.2, 4.5),
-      Paint()..color = const Color(0xE6FFFFFF),
+      iso.groundToScreen(PitchConstants.center),
+      (iso.scale * 0.14).clamp(2.0, 4.2),
+      Paint()..color = const Color(0xEBFFFFFF),
     );
 
-    // Left penalty & goal areas
-    _drawWorldRectOutline(
+    // Futsal 6m semicircle penalty arcs (Section 3.1)
+    _drawProjectedArc(
       canvas,
-      proj,
-      0.0,
-      PitchConstants.penaltyAreaMinY,
-      PitchConstants.penaltyAreaDepth,
-      PitchConstants.penaltyAreaMaxY,
-      linePaint,
+      iso,
+      PitchConstants.leftGoalCenter,
+      PitchConstants.penaltyArcRadius,
+      -math.pi * 0.5,
+      math.pi * 0.5,
+      _linePaint,
     );
-    _drawWorldRectOutline(
+    _drawProjectedArc(
       canvas,
-      proj,
-      0.0,
-      PitchConstants.halfWidth - PitchConstants.goalAreaHalfWidth,
-      PitchConstants.goalAreaDepth,
-      PitchConstants.halfWidth + PitchConstants.goalAreaHalfWidth,
-      linePaint,
-    );
-
-    // Right penalty & goal areas
-    _drawWorldRectOutline(
-      canvas,
-      proj,
-      PitchConstants.length - PitchConstants.penaltyAreaDepth,
-      PitchConstants.penaltyAreaMinY,
-      PitchConstants.length,
-      PitchConstants.penaltyAreaMaxY,
-      linePaint,
-    );
-    _drawWorldRectOutline(
-      canvas,
-      proj,
-      PitchConstants.length - PitchConstants.goalAreaDepth,
-      PitchConstants.halfWidth - PitchConstants.goalAreaHalfWidth,
-      PitchConstants.length,
-      PitchConstants.halfWidth + PitchConstants.goalAreaHalfWidth,
-      linePaint,
+      iso,
+      PitchConstants.rightGoalCenter,
+      PitchConstants.penaltyArcRadius,
+      math.pi * 0.5,
+      math.pi * 1.5,
+      _linePaint,
     );
 
     // Penalty spots
-    for (final spot in [
+    for (final spot in const [
       PitchConstants.leftPenaltySpot,
       PitchConstants.rightPenaltySpot,
     ]) {
       canvas.drawCircle(
-        proj.groundToScreen(spot),
-        (proj.zoom * 0.12).clamp(1.8, 3.5),
-        Paint()..color = const Color(0xE6FFFFFF),
+        iso.groundToScreen(spot),
+        (iso.scale * 0.11).clamp(1.8, 3.4),
+        Paint()..color = const Color(0xEBFFFFFF),
       );
     }
 
     // Corner arcs
-    _drawProjectedArc(
-      canvas,
-      proj,
-      const Vec2(0, 0),
-      PitchConstants.cornerArcRadius,
-      0,
-      math.pi * 0.5,
-      linePaint,
-    );
-    _drawProjectedArc(
-      canvas,
-      proj,
-      const Vec2(PitchConstants.length, 0),
-      PitchConstants.cornerArcRadius,
-      math.pi * 0.5,
-      math.pi,
-      linePaint,
-    );
-    _drawProjectedArc(
-      canvas,
-      proj,
-      const Vec2(PitchConstants.length, PitchConstants.width),
-      PitchConstants.cornerArcRadius,
-      math.pi,
-      math.pi * 1.5,
-      linePaint,
-    );
-    _drawProjectedArc(
-      canvas,
-      proj,
-      const Vec2(0, PitchConstants.width),
-      PitchConstants.cornerArcRadius,
-      math.pi * 1.5,
-      math.pi * 2.0,
-      linePaint,
-    );
+    _drawProjectedArc(canvas, iso, const Vec2(PitchConstants.minX, PitchConstants.minY), PitchConstants.cornerArcRadius, 0, math.pi * 0.5, _linePaint);
+    _drawProjectedArc(canvas, iso, const Vec2(PitchConstants.maxX, PitchConstants.minY), PitchConstants.cornerArcRadius, math.pi * 0.5, math.pi, _linePaint);
+    _drawProjectedArc(canvas, iso, const Vec2(PitchConstants.maxX, PitchConstants.maxY), PitchConstants.cornerArcRadius, math.pi, math.pi * 1.5, _linePaint);
+    _drawProjectedArc(canvas, iso, const Vec2(PitchConstants.minX, PitchConstants.maxY), PitchConstants.cornerArcRadius, math.pi * 1.5, math.pi * 2.0, _linePaint);
   }
 
-  void _drawCornerFlags(Canvas canvas, IsometricProjection proj) {
-    final corners = [
-      const Vec2(0, 0),
-      const Vec2(PitchConstants.length, 0),
-      const Vec2(PitchConstants.length, PitchConstants.width),
-      const Vec2(0, PitchConstants.width),
+  void _drawCornerFlags(Canvas canvas, IsoTransform iso) {
+    const corners = [
+      Vec2(PitchConstants.minX, PitchConstants.minY),
+      Vec2(PitchConstants.maxX, PitchConstants.minY),
+      Vec2(PitchConstants.maxX, PitchConstants.maxY),
+      Vec2(PitchConstants.minX, PitchConstants.maxY),
     ];
     final polePaint = Paint()
       ..color = const Color(0xFFEEEEEE)
-      ..strokeWidth = 1.6;
+      ..strokeWidth = 1.5;
     final flagPaint = Paint()..color = const Color(0xFFFF5252);
 
     for (final c in corners) {
-      final base = proj.worldToScreen(Vec3(c.x, c.y, 0));
-      final top = proj.worldToScreen(Vec3(c.x, c.y, 0.9));
+      final base = iso.worldToScreen(Vec3(c.x, c.y, 0));
+      final top = iso.worldToScreen(Vec3(c.x, c.y, 0.85));
       canvas.drawLine(base, top, polePaint);
       canvas.drawPath(
         Path()
           ..moveTo(top.dx, top.dy)
-          ..lineTo(top.dx + 8, top.dy + 2)
-          ..lineTo(top.dx, top.dy + 6)
+          ..lineTo(top.dx + 7, top.dy + 2)
+          ..lineTo(top.dx, top.dy + 5.5)
           ..close(),
         flagPaint,
       );
     }
   }
 
-  /// Paints the left (home) or right (away) 3D goal with net and posts.
+  /// Renders back net (drawn before players) or front frame/posts (drawn in depth order).
   void paintGoal(
     Canvas canvas,
-    IsometricProjection proj, {
+    IsoTransform iso, {
     required bool isLeftGoal,
   }) {
-    final frontX = isLeftGoal ? 0.0 : PitchConstants.length;
+    final frontX = isLeftGoal ? PitchConstants.minX : PitchConstants.maxX;
     final backX = isLeftGoal
-        ? -PitchConstants.goalDepth
-        : PitchConstants.length + PitchConstants.goalDepth;
+        ? PitchConstants.minX - PitchConstants.goalDepth
+        : PitchConstants.maxX + PitchConstants.goalDepth;
     const minY = PitchConstants.goalMinY;
     const maxY = PitchConstants.goalMaxY;
     const h = PitchConstants.goalHeight;
 
-    final flB = proj.worldToScreen(Vec3(frontX, minY, 0));
-    final frB = proj.worldToScreen(Vec3(frontX, maxY, 0));
-    final flT = proj.worldToScreen(Vec3(frontX, minY, h));
-    final frT = proj.worldToScreen(Vec3(frontX, maxY, h));
+    final flB = iso.worldToScreen(Vec3(frontX, minY, 0));
+    final frB = iso.worldToScreen(Vec3(frontX, maxY, 0));
+    final flT = iso.worldToScreen(Vec3(frontX, minY, h));
+    final frT = iso.worldToScreen(Vec3(frontX, maxY, h));
 
-    final blB = proj.worldToScreen(Vec3(backX, minY, 0));
-    final brB = proj.worldToScreen(Vec3(backX, maxY, 0));
-    final blT = proj.worldToScreen(Vec3(backX, minY, h * 0.88));
-    final brT = proj.worldToScreen(Vec3(backX, maxY, h * 0.88));
+    final blB = iso.worldToScreen(Vec3(backX, minY, 0));
+    final brB = iso.worldToScreen(Vec3(backX, maxY, 0));
+    final blT = iso.worldToScreen(Vec3(backX, minY, h * 0.88));
+    final brT = iso.worldToScreen(Vec3(backX, maxY, h * 0.88));
 
-    // Semi-transparent net panels
-    final netFill = Paint()..color = const Color(0x28FFFFFF);
-    final netGrid = Paint()
-      ..color = const Color(0x55E0E0E0)
-      ..strokeWidth = 0.9
-      ..style = PaintingStyle.stroke;
+    // Ground shadow inside goal
+    canvas.drawPath(
+      Path()..addPolygon([flB, frB, brB, blB], true),
+      Paint()..color = const Color(0x33000000),
+    );
 
-    // Back net
-    final backNet = Path()..addPolygon([blB, brB, brT, blT], true);
-    canvas.drawPath(backNet, netFill);
-    canvas.drawPath(backNet, netGrid);
-
-    // Side & roof nets
-    final sideNet1 = Path()..addPolygon([flB, blB, blT, flT], true);
-    final sideNet2 = Path()..addPolygon([frB, brB, brT, frT], true);
-    final topNet = Path()..addPolygon([flT, frT, brT, blT], true);
-    for (final path in [sideNet1, sideNet2, topNet]) {
-      canvas.drawPath(path, netFill);
-      canvas.drawPath(path, netGrid);
+    final panels = [
+      Path()..addPolygon([blB, brB, brT, blT], true),
+      Path()..addPolygon([flB, blB, blT, flT], true),
+      Path()..addPolygon([frB, brB, brT, frT], true),
+      Path()..addPolygon([flT, frT, brT, blT], true),
+    ];
+    for (final p in panels) {
+      canvas.drawPath(p, _netFill);
+      canvas.drawPath(p, _netGrid);
     }
 
-    // Net grid lines
     const steps = 6;
     for (var i = 1; i < steps; i++) {
-      final t = i / steps;
-      final y = minY + (maxY - minY) * t;
+      final y = minY + (maxY - minY) * (i / steps);
       canvas.drawLine(
-        proj.worldToScreen(Vec3(backX, y, 0)),
-        proj.worldToScreen(Vec3(backX, y, h * 0.88)),
-        netGrid,
+        iso.worldToScreen(Vec3(backX, y, 0)),
+        iso.worldToScreen(Vec3(backX, y, h * 0.88)),
+        _netGrid,
       );
       canvas.drawLine(
-        proj.worldToScreen(Vec3(frontX, y, h)),
-        proj.worldToScreen(Vec3(backX, y, h * 0.88)),
-        netGrid,
+        iso.worldToScreen(Vec3(frontX, y, h)),
+        iso.worldToScreen(Vec3(backX, y, h * 0.88)),
+        _netGrid,
       );
     }
 
-    // Goalposts & crossbar
     final postPaint = Paint()
       ..color = const Color(0xFFFDFDFD)
-      ..strokeWidth = (proj.zoom * 0.16).clamp(2.6, 5.2)
+      ..strokeWidth = (iso.scale * 0.14).clamp(2.4, 4.8)
       ..strokeCap = StrokeCap.round;
-
     canvas.drawLine(flB, flT, postPaint);
     canvas.drawLine(frB, frT, postPaint);
     canvas.drawLine(flT, frT, postPaint);
@@ -332,7 +290,7 @@ class PitchRenderer {
 
   void _drawGroundQuad(
     Canvas canvas,
-    IsometricProjection proj,
+    IsoTransform iso,
     double x0,
     double y0,
     double x1,
@@ -341,62 +299,32 @@ class PitchRenderer {
   ) {
     final path = Path()
       ..addPolygon([
-        proj.groundToScreen(Vec2(x0, y0)),
-        proj.groundToScreen(Vec2(x1, y0)),
-        proj.groundToScreen(Vec2(x1, y1)),
-        proj.groundToScreen(Vec2(x0, y1)),
+        iso.groundToScreen(Vec2(x0, y0)),
+        iso.groundToScreen(Vec2(x1, y0)),
+        iso.groundToScreen(Vec2(x1, y1)),
+        iso.groundToScreen(Vec2(x0, y1)),
       ], true);
     canvas.drawPath(path, paint);
-  }
-
-  void _drawWorldRectOutline(
-    Canvas canvas,
-    IsometricProjection proj,
-    double x0,
-    double y0,
-    double x1,
-    double y1,
-    Paint paint,
-  ) {
-    final path = Path()
-      ..addPolygon([
-        proj.groundToScreen(Vec2(x0, y0)),
-        proj.groundToScreen(Vec2(x1, y0)),
-        proj.groundToScreen(Vec2(x1, y1)),
-        proj.groundToScreen(Vec2(x0, y1)),
-      ], true);
-    canvas.drawPath(path, paint);
-  }
-
-  void _drawLine(
-    Canvas canvas,
-    IsometricProjection proj,
-    Vec2 a,
-    Vec2 b,
-    Paint paint,
-  ) {
-    canvas.drawLine(proj.groundToScreen(a), proj.groundToScreen(b), paint);
   }
 
   void _drawProjectedArc(
     Canvas canvas,
-    IsometricProjection proj,
+    IsoTransform iso,
     Vec2 center,
     double radius,
     double startAngle,
     double endAngle,
     Paint paint,
   ) {
-    const segments = 28;
+    const segments = 26;
     final path = Path();
     for (var i = 0; i <= segments; i++) {
-      final t = i / segments;
-      final angle = startAngle + (endAngle - startAngle) * t;
+      final angle = startAngle + (endAngle - startAngle) * (i / segments);
       final pt = Vec2(
         center.x + math.cos(angle) * radius,
         center.y + math.sin(angle) * radius,
       );
-      final screen = proj.groundToScreen(pt);
+      final screen = iso.groundToScreen(pt);
       if (i == 0) {
         path.moveTo(screen.dx, screen.dy);
       } else {

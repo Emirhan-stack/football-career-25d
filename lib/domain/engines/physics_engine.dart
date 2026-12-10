@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import '../../core/config/game_config.dart';
 import '../../core/constants/pitch_constants.dart';
+import '../../core/math/rng.dart';
 import '../../core/math/vec2.dart';
 import '../../core/math/vec3.dart';
 import '../models/match.dart';
@@ -10,65 +11,150 @@ enum BoundaryOutcome {
   none,
   homeGoal,
   awayGoal,
+  kickInHome,
+  kickInAway,
+  goalKickHome,
+  goalKickAway,
   cornerHome,
   cornerAway,
 }
 
-/// Pure Dart physics engine operating strictly in 2D pitch coordinates + Z height.
+/// Pure Dart 60Hz deterministic physics engine in centered 40m x 20m pitch coords.
 class PhysicsEngine {
-  final math.Random _rng;
+  final Rng _rng;
 
-  PhysicsEngine({math.Random? random}) : _rng = random ?? math.Random();
+  PhysicsEngine(this._rng);
+
+  /// Shared save probability function (Section 3.7 & 5.6) used by both playable GK and simulator.
+  static double computeSaveProbability({
+    required double gkRating,
+    required double shooterAtk,
+  }) {
+    final goalProb =
+        (0.36 + (shooterAtk - gkRating) / 250.0).clamp(0.10, 0.65);
+    return (1.0 - goalProb).clamp(0.35, 0.90);
+  }
 
   void stepPlayers(MatchState state, double dt) {
+    final ownerId = state.ball.ownerPlayerId;
+
     for (final p in state.players) {
       p.tackleCooldown = math.max(0.0, p.tackleCooldown - dt);
       p.kickCooldown = math.max(0.0, p.kickCooldown - dt);
+      p.stumbleTimer = math.max(0.0, p.stumbleTimer - dt);
+      p.poseTimer = math.max(0.0, p.poseTimer - dt);
 
-      final target = p.moveTarget;
-      var desiredVel = Vec2.zero;
+      if (p.stumbleTimer > 0.0) {
+        p.pose = PlayerActionPose.stumble;
+        p.velocity = _applyDeceleration(p.velocity, GameConfig.playerDeceleration * 1.2, dt);
+        p.position = _clampPlayerToPitch(p.position + p.velocity * dt);
+        continue;
+      }
+
+      final hasBall = ownerId == p.player.id;
+      final target = p.holdPosition ? null : p.moveTarget;
+
+      // Section 3.4 kinematics
+      final baseVMax =
+          4.5 + ((p.player.speed - 60.0) / 39.0).clamp(0.0, 1.0) * 3.0;
+      final fatigueRatio = (p.staminaPoints / 100.0).clamp(0.0, 1.0);
+      // Up to 25% drop when stamina approaches 0
+      final fatigueMult = 0.75 + 0.25 * fatigueRatio;
+      final dribbleMult = hasBall ? (0.80 + p.player.dribbling / 500.0) : 1.0;
+      final effectiveVMax = baseVMax * fatigueMult * dribbleMult;
 
       if (target != null) {
         final toTarget = target - p.position;
         final dist = toTarget.length;
-        if (dist > 0.14) {
-          final speedFactor = (p.player.speed / 100.0).clamp(0.45, 1.0);
-          final staminaFactor = 0.72 + 0.28 * p.staminaRemaining;
-          final baseSpeed = GameConfig.minPlayerSpeed +
-              (GameConfig.maxPlayerSpeed - GameConfig.minPlayerSpeed) *
-                  speedFactor;
-          final maxSpeed = baseSpeed * staminaFactor;
-          final arrivalScale = dist < 1.0 ? (0.4 + 0.6 * dist) : 1.0;
-          desiredVel = toTarget.normalized() * (maxSpeed * arrivalScale);
-          p.facing = toTarget.normalized();
+        if (dist > 0.12) {
+          final desiredDir = toTarget / dist;
+          p.facing = _turnToward(p.facing, desiredDir, GameConfig.playerTurnSpeedRad * dt);
+          final arrivalScale = dist < 0.8 ? (0.35 + 0.65 * (dist / 0.8)) : 1.0;
+          final desiredVel = desiredDir * (effectiveVMax * arrivalScale);
+          p.velocity = _accelerateToward(
+            p.velocity,
+            desiredVel,
+            GameConfig.playerAcceleration * fatigueMult,
+            GameConfig.playerDeceleration * fatigueMult,
+            dt,
+          );
         } else {
           p.moveTarget = null;
           p.isPressingGoal = false;
+          p.velocity = _applyDeceleration(p.velocity, GameConfig.playerDeceleration, dt);
         }
+      } else {
+        p.velocity = _applyDeceleration(p.velocity, GameConfig.playerDeceleration, dt);
       }
 
-      // Smooth velocity steering
-      final blend = (GameConfig.playerAcceleration * dt).clamp(0.0, 1.0);
-      p.velocity = p.velocity.lerp(desiredVel, blend);
       p.position = _clampPlayerToPitch(p.position + p.velocity * dt);
 
       final speed = p.velocity.length;
-      if (speed > 0.35) {
-        p.animTime += dt * (1.2 + speed * 0.45);
-        final drainRate = (0.0045 - (p.player.stamina / 100.0) * 0.0022)
-            .clamp(0.0015, 0.005);
-        p.staminaRemaining = (p.staminaRemaining - drainRate * dt).clamp(0.35, 1.0);
+      if (speed > 0.25) {
+        p.animTime += dt * (1.3 + speed * 0.45);
+        // Stamina drain at sprint speed: 100 / (stamina * 1.2) per second, scaled down by effort
+        final sprintRatio = (speed / effectiveVMax).clamp(0.0, 1.0);
+        if (sprintRatio > 0.7) {
+          final drainPerSec = 100.0 / (math.max(40, p.player.stamina) * 1.2);
+          p.staminaPoints = (p.staminaPoints - drainPerSec * sprintRatio * 0.25 * dt)
+              .clamp(5.0, 100.0);
+        }
+        if (p.poseTimer <= 0.0) {
+          p.pose = PlayerActionPose.run;
+        }
       } else {
-        p.staminaRemaining = (p.staminaRemaining + 0.003 * dt).clamp(0.35, 1.0);
+        p.staminaPoints = (p.staminaPoints + 1.2 * dt).clamp(5.0, 100.0);
+        if (p.poseTimer <= 0.0) {
+          p.pose = PlayerActionPose.idle;
+        }
       }
     }
 
     _resolvePlayerCollisions(state.players);
   }
 
+  Vec2 _accelerateToward(
+    Vec2 current,
+    Vec2 desired,
+    double accel,
+    double decel,
+    double dt,
+  ) {
+    final diff = desired - current;
+    final diffLen = diff.length;
+    if (diffLen < 1e-5) return desired;
+    final rate = desired.length > current.length ? accel : decel;
+    final maxDelta = rate * dt;
+    if (diffLen <= maxDelta) return desired;
+    return current + (diff / diffLen) * maxDelta;
+  }
+
+  Vec2 _applyDeceleration(Vec2 current, double decel, double dt) {
+    final len = current.length;
+    if (len <= 1e-5) return Vec2.zero;
+    final drop = decel * dt;
+    if (len <= drop) return Vec2.zero;
+    return current * ((len - drop) / len);
+  }
+
+  Vec2 _turnToward(Vec2 current, Vec2 target, double maxAngle) {
+    final curAngle = math.atan2(current.y, current.x);
+    final tgtAngle = math.atan2(target.y, target.x);
+    var delta = tgtAngle - curAngle;
+    while (delta > math.pi) {
+      delta -= math.pi * 2.0;
+    }
+    while (delta < -math.pi) {
+      delta += math.pi * 2.0;
+    }
+    final clamped = delta.clamp(-maxAngle, maxAngle);
+    final nextAngle = curAngle + clamped;
+    return Vec2(math.cos(nextAngle), math.sin(nextAngle));
+  }
+
   void _resolvePlayerCollisions(List<MatchPlayerState> players) {
-    final minDist = GameConfig.playerRadius * 2.0;
-    final minDistSq = minDist * minDist;
+    const minDist = GameConfig.playerRadius * 2.0;
+    const minDistSq = minDist * minDist;
 
     for (var i = 0; i < players.length; i++) {
       for (var j = i + 1; j < players.length; j++) {
@@ -91,69 +177,75 @@ class PhysicsEngine {
     final ball = state.ball;
     final ownerId = ball.ownerPlayerId;
 
+    // Update motion trail
+    if (state.tickCount % 2 == 0) {
+      final speed = Vec2(ball.velocity.x, ball.velocity.y).length;
+      if (ownerId == null && speed > 4.5) {
+        ball.trail.add(ball.position);
+        if (ball.trail.length > 10) {
+          ball.trail.removeAt(0);
+        }
+      } else if (ball.trail.isNotEmpty) {
+        ball.trail.removeAt(0);
+      }
+    }
+
     if (ownerId != null) {
       final owner = state.findPlayerById(ownerId);
       if (owner != null) {
-        final dribbleOffset = owner.facing.normalized() * 0.58;
-        final targetXY = owner.position + dribbleOffset;
-        ball.position = Vec3(targetXY.x, targetXY.y, 0.0);
+        // Section 3.6: gentle arc 0.5m ahead; opens slightly with speed
+        final speed = owner.velocity.length;
+        final leadDist = 0.45 + (speed / 7.5) * 0.22;
+        final dribbleXY = owner.position + owner.facing.normalized() * leadDist;
+        ball.position = Vec3(dribbleXY.x, dribbleXY.y, 0.0);
         ball.velocity = Vec3(owner.velocity.x, owner.velocity.y, 0.0);
-        ball.spinPhase += owner.velocity.length * dt * 2.2;
-        return _checkGoalOrBounds(state);
+        ball.spinPhase += speed * dt * 2.6;
+        return _checkGoalOrBoundaries(state);
       } else {
         ball.ownerPlayerId = null;
       }
     }
 
-    // Free ball 3D kinematics
+    // Free ball 3D kinematics (Section 3.5)
     var vx = ball.velocity.x;
     var vy = ball.velocity.y;
     var vz = ball.velocity.z;
 
-    if (ball.position.z > 0.01 || vz > 0.01) {
+    if (ball.position.z > 0.005 || vz > 0.01) {
       vz -= GameConfig.gravity * dt;
-      final airFactor = math.max(0.0, 1.0 - GameConfig.airDrag * dt);
-      vx *= airFactor;
-      vy *= airFactor;
+      final airDrag = math.exp(-0.22 * dt);
+      vx *= airDrag;
+      vy *= airDrag;
     } else {
-      final groundFactor = math.max(0.0, 1.0 - GameConfig.groundFriction * dt);
-      vx *= groundFactor;
-      vy *= groundFactor;
-      if (Vec2(vx, vy).length < 0.08) {
+      final groundFriction = math.exp(-GameConfig.groundFrictionRate * dt);
+      vx *= groundFriction;
+      vy *= groundFriction;
+      if (vx * vx + vy * vy < 0.01) {
         vx = 0.0;
         vy = 0.0;
       }
     }
 
-    var nx = ball.position.x + vx * dt;
-    var ny = ball.position.y + vy * dt;
+    final nx = ball.position.x + vx * dt;
+    final ny = ball.position.y + vy * dt;
     var nz = ball.position.z + vz * dt;
 
     if (nz <= 0.0) {
       nz = 0.0;
-      if (vz < -1.1) {
+      if (vz < -0.9) {
         vz = -vz * GameConfig.bounceRestitution;
       } else {
         vz = 0.0;
       }
     }
 
-    // Sideline cushion keep-in-play for fast 5v5 arcade flow
-    if (ny < 0.25) {
-      ny = 0.25;
-      vy = vy.abs() * 0.65;
-    } else if (ny > PitchConstants.width - 0.25) {
-      ny = PitchConstants.width - 0.25;
-      vy = -vy.abs() * 0.65;
-    }
-
     ball.position = Vec3(nx, ny, nz);
     ball.velocity = Vec3(vx, vy, vz);
-    ball.spinPhase += Vec2(vx, vy).length * dt * 2.5;
+    ball.spinPhase += Vec2(vx, vy).length * dt * 2.8;
 
     _resolveGoalpostCollisions(ball);
 
-    final outcome = _checkGoalOrBounds(state);
+    final outcome = _checkGoalOrBoundaries(state);
     if (outcome == BoundaryOutcome.none) {
       _checkBallPickup(state);
     }
@@ -161,18 +253,18 @@ class PhysicsEngine {
   }
 
   void _resolveGoalpostCollisions(BallState ball) {
-    final posts = [
-      const Vec2(0.0, PitchConstants.goalMinY),
-      const Vec2(0.0, PitchConstants.goalMaxY),
-      const Vec2(PitchConstants.length, PitchConstants.goalMinY),
-      const Vec2(PitchConstants.length, PitchConstants.goalMaxY),
+    const posts = [
+      Vec2(PitchConstants.minX, PitchConstants.goalMinY),
+      Vec2(PitchConstants.minX, PitchConstants.goalMaxY),
+      Vec2(PitchConstants.maxX, PitchConstants.goalMinY),
+      Vec2(PitchConstants.maxX, PitchConstants.goalMaxY),
     ];
 
-    const postRadius = 0.12;
-    final minSep = GameConfig.ballRadius + postRadius;
+    const postRadius = 0.08;
+    const minSep = GameConfig.ballRadius + postRadius;
 
     for (final post in posts) {
-      if (ball.position.z > PitchConstants.goalHeight + 0.1) continue;
+      if (ball.position.z > PitchConstants.goalHeight + 0.08) continue;
       final delta = ball.position.xy - post;
       final dist = delta.length;
       if (dist > 1e-5 && dist < minSep) {
@@ -182,63 +274,56 @@ class PhysicsEngine {
         final dot = v2.dot(normal);
         var reflected = v2;
         if (dot < 0) {
-          reflected = (v2 - normal * (2.0 * dot)) * 0.72;
+          reflected = (v2 - normal * (2.0 * dot)) * GameConfig.postRestitution;
         }
         ball.position = Vec3(corrected.x, corrected.y, ball.position.z);
-        ball.velocity = Vec3(reflected.x, reflected.y, ball.velocity.z * 0.8);
+        ball.velocity = Vec3(reflected.x, reflected.y, ball.velocity.z * 0.7);
       }
     }
   }
 
-  BoundaryOutcome _checkGoalOrBounds(MatchState state) {
+  BoundaryOutcome _checkGoalOrBoundaries(MatchState state) {
+    if (state.phase != MatchPhase.playing) return BoundaryOutcome.none;
+
     final ball = state.ball;
     final x = ball.position.x;
     final y = ball.position.y;
     final z = ball.position.z;
 
-    final inGoalMouthY =
-        y >= PitchConstants.goalMinY && y <= PitchConstants.goalMaxY;
-    final underCrossbar = z <= PitchConstants.goalHeight;
+    final inGoalMouthY = y >= PitchConstants.goalMinY && y <= PitchConstants.goalMaxY;
+    final underCrossbar = z < PitchConstants.goalHeight;
 
-    // Away goal at x = length (home team scores)
-    if (x >= PitchConstants.length + GameConfig.ballRadius * 0.5) {
+    // Right goal line (x = +20): Home scores
+    if (x > PitchConstants.maxX + GameConfig.ballRadius * 0.5) {
       if (inGoalMouthY && underCrossbar) {
         return BoundaryOutcome.homeGoal;
       }
       if (ball.lastTouchSide == MatchSide.away) {
         return BoundaryOutcome.cornerHome;
       }
-      // Bounce back into play as quick goal-kick / GK restart
-      _restartToGoalkeeper(state, MatchSide.away);
-      return BoundaryOutcome.none;
+      return BoundaryOutcome.goalKickAway;
     }
 
-    // Home goal at x = 0 (away team scores)
-    if (x <= -GameConfig.ballRadius * 0.5) {
+    // Left goal line (x = -20): Away scores
+    if (x < PitchConstants.minX - GameConfig.ballRadius * 0.5) {
       if (inGoalMouthY && underCrossbar) {
         return BoundaryOutcome.awayGoal;
       }
       if (ball.lastTouchSide == MatchSide.home) {
         return BoundaryOutcome.cornerAway;
       }
-      _restartToGoalkeeper(state, MatchSide.home);
-      return BoundaryOutcome.none;
+      return BoundaryOutcome.goalKickHome;
+    }
+
+    // Sidelines (y = +-10): Kick-in
+    if (y > PitchConstants.maxY + GameConfig.ballRadius ||
+        y < PitchConstants.minY - GameConfig.ballRadius) {
+      return ball.lastTouchSide == MatchSide.home
+          ? BoundaryOutcome.kickInAway
+          : BoundaryOutcome.kickInHome;
     }
 
     return BoundaryOutcome.none;
-  }
-
-  void _restartToGoalkeeper(MatchState state, MatchSide side) {
-    final gk = state.players.firstWhere(
-      (p) => p.side == side && p.isGoalkeeper,
-      orElse: () => state.players.first,
-    );
-    state.ball.ownerPlayerId = gk.player.id;
-    state.ball.lastTouchSide = side;
-    state.ball.lastTouchPlayerId = gk.player.id;
-    state.ball.position = Vec3(gk.position.x, gk.position.y, 0.0);
-    state.ball.velocity = Vec3.zero;
-    gk.kickCooldown = 0.45;
   }
 
   void _checkBallPickup(MatchState state) {
@@ -246,65 +331,140 @@ class PhysicsEngine {
     if (ball.ownerPlayerId != null) return;
     if (ball.position.z > 1.35) return;
 
-    MatchPlayerState? bestCandidate;
+    MatchPlayerState? best;
     var bestDist = double.infinity;
 
     for (final p in state.players) {
-      if (p.kickCooldown > 0.0) continue;
+      if (p.kickCooldown > 0.0 || p.isStumbling) continue;
       final d = p.position.distanceTo(ball.position.xy);
-      final pickupRange =
-          p.isGoalkeeper ? GameConfig.possessionRadius * 1.25 : GameConfig.possessionRadius;
-      if (d <= pickupRange && d < bestDist) {
-        // Goalkeepers can catch fast shots; outfielders control balls below 18 m/s
-        final ballSpeed = Vec2(ball.velocity.x, ball.velocity.y).length;
-        if (!p.isGoalkeeper && ballSpeed > 18.0) {
-          // Deflection if very fast shot hits an outfielder closely
-          if (d < GameConfig.playerRadius + GameConfig.ballRadius) {
-            final deflectDir = (ball.position.xy - p.position).normalized();
-            ball.velocity = Vec3(
-              deflectDir.x * ballSpeed * 0.45,
-              deflectDir.y * ballSpeed * 0.45,
-              1.6,
-            );
-            p.kickCooldown = 0.25;
-            ball.lastTouchSide = p.side;
-            ball.lastTouchPlayerId = p.player.id;
-          }
-          continue;
-        }
+      final range = p.isGoalkeeper
+          ? GameConfig.possessionRange * 1.45
+          : GameConfig.possessionRange;
+      if (d <= range && d < bestDist) {
+        best = p;
         bestDist = d;
-        bestCandidate = p;
       }
     }
 
-    if (bestCandidate != null) {
-      final wasShotAtGoal = Vec2(ball.velocity.x, ball.velocity.y).length > 10.5;
-      if (bestCandidate.isGoalkeeper &&
-          wasShotAtGoal &&
-          ball.lastTouchSide != null &&
-          ball.lastTouchSide != bestCandidate.side) {
-        state.events.add(
-          MatchEvent(
-            minute: state.displayMinute,
-            side: bestCandidate.side,
-            type: MatchEventType.save,
-            playerName: bestCandidate.player.name,
-            description: '${bestCandidate.player.name} kritik kurtarış yaptı!',
-          ),
-        );
+    if (best == null) return;
+
+    final ballSpeed = Vec2(ball.velocity.x, ball.velocity.y).length;
+    final isIncomingShot =
+        ballSpeed > 10.5 && ball.lastTouchSide != null && ball.lastTouchSide != best.side;
+
+    if (best.isGoalkeeper && isIncomingShot) {
+      final shooter = state.findPlayerById(ball.lastTouchPlayerId ?? '');
+      final saveProb = computeSaveProbability(
+        gkRating: best.player.gkRating,
+        shooterAtk: shooter?.player.atkRating ?? 75.0,
+      );
+      if (_rng.nextDouble() > saveProb) {
+        // Ball slips past GK dive!
+        best.pose = PlayerActionPose.dive;
+        best.poseTimer = 0.45;
+        best.kickCooldown = 0.45;
+        return;
       }
 
-      ball.ownerPlayerId = bestCandidate.player.id;
-      ball.lastTouchSide = bestCandidate.side;
-      ball.lastTouchPlayerId = bestCandidate.player.id;
-      ball.velocity = Vec3.zero;
-      ball.position = Vec3(bestCandidate.position.x, bestCandidate.position.y, 0.0);
-      bestCandidate.kickCooldown = 0.25;
-
-      if (bestCandidate.side == MatchSide.home && !bestCandidate.isGoalkeeper) {
-        state.selectedHomePlayerId = bestCandidate.player.id;
+      // Saved!
+      best.pose = PlayerActionPose.dive;
+      best.poseTimer = 0.40;
+      best.gkHoldTimer = 1.5; // Section 5.6: 1.5s hold before distribution
+      if (best.side == MatchSide.home) {
+        state.statistics.homeSaves += 1;
+      } else {
+        state.statistics.awaySaves += 1;
       }
+      state.events.add(
+        MatchEvent(
+          minute: math.max(1, state.displayMinute),
+          side: best.side,
+          type: MatchEventType.save,
+          playerName: best.player.name,
+          description: '${math.max(1, state.displayMinute)}\' — ${best.player.name} kurtardı!',
+        ),
+      );
+    } else if (!best.isGoalkeeper && ballSpeed > GameConfig.maxControlBallSpeed) {
+      // Too fast to trap cleanly -> deflection
+      final deflectDir = (ball.position.xy - best.position).normalized();
+      ball.velocity = Vec3(
+        deflectDir.x * ballSpeed * 0.42,
+        deflectDir.y * ballSpeed * 0.42,
+        1.4,
+      );
+      ball.lastTouchSide = best.side;
+      ball.lastTouchPlayerId = best.player.id;
+      best.kickCooldown = 0.22;
+      return;
     }
+
+    ball.ownerPlayerId = best.player.id;
+    ball.lastTouchSide = best.side;
+    ball.lastTouchPlayerId = best.player.id;
+    ball.velocity = Vec3.zero;
+    ball.position = Vec3(best.position.x, best.position.y, 0.0);
+    best.kickCooldown = 0.20;
+    if (best.isGoalkeeper && !isIncomingShot) {
+      best.gkHoldTimer = 1.5;
+    }
+
+    // Section 4.4: Auto-select teammate receiving ball (unless locked)
+    if (best.side == MatchSide.home &&
+        !best.isGoalkeeper &&
+        state.selectionLockTimer <= 0.0) {
+      state.selectedHomePlayerId = best.player.id;
+    }
+  }
+
+  /// Section 3.5 & 4.3: Pass speed 9-16 m/s with passing-based Gaussian angle accuracy.
+  void passBallToPoint(
+    MatchState state,
+    MatchPlayerState passer,
+    Vec2 targetPoint, {
+    bool isLob = false,
+  }) {
+    final toTarget = targetPoint - passer.position;
+    final dist = math.max(0.8, toTarget.length);
+    final baseDir = toTarget / dist;
+
+    final sigmaDeg = (100.0 - passer.player.passing) * 0.18;
+    final angleRad = _rng.nextGaussian() * (sigmaDeg * math.pi / 180.0);
+    final dir = _rotateVec2(baseDir, angleRad);
+
+    final speed = (9.0 + dist * 0.36).clamp(9.0, 16.0);
+    final vz = isLob ? (2.6 + dist * 0.08).clamp(2.4, 4.5) : 1.05;
+
+    state.ball.ownerPlayerId = null;
+    state.ball.lastTouchSide = passer.side;
+    state.ball.lastTouchPlayerId = passer.player.id;
+    state.ball.position = Vec3(
+      passer.position.x + dir.x * 0.52,
+      passer.position.y + dir.y * 0.52,
+      0.12,
+    );
+    state.ball.velocity = Vec3(dir.x * speed, dir.y * speed, vz);
+
+    passer.facing = dir;
+    passer.pose = PlayerActionPose.kick;
+    passer.poseTimer = 0.25;
+    passer.kickCooldown = 0.32;
+    passer.holdPosition = false;
+
+    if (passer.side == MatchSide.home) {
+      state.statistics.homePasses += 1;
+    } else {
+      state.statistics.awayPasses += 1;
+    }
+
+    state.events.add(
+      MatchEvent(
+        minute: math.max(1, state.displayMinute),
+        side: passer.side,
+        type: MatchEventType.pass,
+        playerName: passer.player.name,
+        description: '${passer.player.name} pas verdi',
+      ),
+    );
   }
 
   void passBall(
@@ -312,65 +472,63 @@ class PhysicsEngine {
     MatchPlayerState passer,
     MatchPlayerState target,
   ) {
-    final leadPos = target.position + target.velocity * 0.22;
+    final leadPos = target.position + target.velocity * 0.20;
+    // Check if an opponent blocks direct lane -> slight lobbed curve
+    var blocked = false;
     final toTarget = leadPos - passer.position;
-    final dist = math.max(1.0, toTarget.length);
-
-    final accuracy = (passer.player.passing / 100.0).clamp(0.4, 0.99);
-    final maxAngleSpread = (1.0 - accuracy) * 0.18;
-    final angleJitter = (_rng.nextDouble() * 2.0 - 1.0) * maxAngleSpread;
-
-    final baseDir = toTarget.normalized();
-    final dir = _rotateVec2(baseDir, angleJitter);
-    final speed = (9.5 + dist * 0.55).clamp(10.0, 17.5);
-
-    state.ball.ownerPlayerId = null;
-    state.ball.lastTouchSide = passer.side;
-    state.ball.lastTouchPlayerId = passer.player.id;
-    state.ball.position = Vec3(
-      passer.position.x + dir.x * 0.65,
-      passer.position.y + dir.y * 0.65,
-      0.12,
-    );
-    state.ball.velocity = Vec3(dir.x * speed, dir.y * speed, 1.35);
-
-    passer.facing = dir;
-    passer.kickCooldown = 0.35;
+    final len = toTarget.length;
+    if (len > 1.5) {
+      final dir = toTarget / len;
+      for (final opp in state.players) {
+        if (opp.side == passer.side) continue;
+        final proj = (opp.position - passer.position).dot(dir);
+        if (proj > 0.6 && proj < len - 0.6) {
+          final perp = (opp.position - (passer.position + dir * proj)).length;
+          if (perp < 1.05) {
+            blocked = true;
+            break;
+          }
+        }
+      }
+    }
+    passBallToPoint(state, passer, leadPos, isLob: blocked);
   }
 
+  /// Section 3.5 & 4.3: Shot speed 14-26 m/s with sigma = (100 - shooting) * 0.35 deg.
   void shootBall(
     MatchState state,
     MatchPlayerState shooter,
     Vec2 targetPoint,
   ) {
     final toGoal = targetPoint - shooter.position;
-    final baseDir = toGoal.length > 0.1
-        ? toGoal.normalized()
-        : (shooter.side == MatchSide.home
-            ? const Vec2(1, 0)
-            : const Vec2(-1, 0));
+    final dist = math.max(1.0, toGoal.length);
+    final baseDir = toGoal / dist;
 
-    final accuracy = (shooter.player.shooting / 100.0).clamp(0.35, 0.98);
-    final spread = (1.0 - accuracy) * 0.24;
-    final angleJitter = (_rng.nextDouble() * 2.0 - 1.0) * spread;
-    final dir = _rotateVec2(baseDir, angleJitter);
+    final sigmaDeg = (100.0 - shooter.player.shooting) * 0.35;
+    final angleRad = _rng.nextGaussian() * (sigmaDeg * math.pi / 180.0);
+    final dir = _rotateVec2(baseDir, angleRad);
 
-    final powerNorm = (shooter.player.shooting * 0.65 + shooter.player.physical * 0.35) / 100.0;
-    final speed = 15.5 + powerNorm * 7.5;
-    final loft = 2.0 + _rng.nextDouble() * 2.2;
+    final quality = (shooter.player.shooting * 0.70 + shooter.player.physical * 0.30) / 100.0;
+    final speed = (14.0 + quality * 9.5 + (1.0 - (dist / 35.0).clamp(0.0, 1.0)) * 2.5)
+        .clamp(14.0, 26.0);
+    final vz = 1.6 + _rng.range(0.0, 1.8);
 
     state.ball.ownerPlayerId = null;
     state.ball.lastTouchSide = shooter.side;
     state.ball.lastTouchPlayerId = shooter.player.id;
     state.ball.position = Vec3(
-      shooter.position.x + dir.x * 0.7,
-      shooter.position.y + dir.y * 0.7,
-      0.16,
+      shooter.position.x + dir.x * 0.55,
+      shooter.position.y + dir.y * 0.55,
+      0.14,
     );
-    state.ball.velocity = Vec3(dir.x * speed, dir.y * speed, loft);
+    state.ball.velocity = Vec3(dir.x * speed, dir.y * speed, vz);
 
     shooter.facing = dir;
-    shooter.kickCooldown = 0.45;
+    shooter.pose = PlayerActionPose.kick;
+    shooter.poseTimer = 0.30;
+    shooter.kickCooldown = 0.42;
+    shooter.holdPosition = false;
+    state.cameraZoomPulseTimer = 0.40;
 
     if (shooter.side == MatchSide.home) {
       state.statistics.homeShots += 1;
@@ -378,58 +536,94 @@ class PhysicsEngine {
       state.statistics.awayShots += 1;
     }
 
-    // Approximate on-target check for stats
-    final goalX = shooter.side == MatchSide.home ? PitchConstants.length : 0.0;
-    if (dir.x.abs() > 0.1) {
+    final goalX = shooter.side == MatchSide.home ? PitchConstants.maxX : PitchConstants.minX;
+    var onTarget = false;
+    if (dir.x.abs() > 0.08) {
       final t = (goalX - shooter.position.x) / dir.x;
       if (t > 0) {
-        final projectedY = shooter.position.y + dir.y * t;
-        if (projectedY >= PitchConstants.goalMinY - 0.3 &&
-            projectedY <= PitchConstants.goalMaxY + 0.3) {
-          if (shooter.side == MatchSide.home) {
-            state.statistics.homeShotsOnTarget += 1;
-          } else {
-            state.statistics.awayShotsOnTarget += 1;
-          }
+        final projY = shooter.position.y + dir.y * t;
+        if (projY >= PitchConstants.goalMinY - 0.15 &&
+            projY <= PitchConstants.goalMaxY + 0.15) {
+          onTarget = true;
         }
       }
     }
+
+    if (onTarget) {
+      if (shooter.side == MatchSide.home) {
+        state.statistics.homeShotsOnTarget += 1;
+      } else {
+        state.statistics.awayShotsOnTarget += 1;
+      }
+    }
+
+    state.events.add(
+      MatchEvent(
+        minute: math.max(1, state.displayMinute),
+        side: shooter.side,
+        type: MatchEventType.shot,
+        playerName: shooter.player.name,
+        description: '${shooter.player.name} şut çekti!',
+      ),
+    );
   }
 
+  /// Section 3.6 exact tackle probability + 0.6s stumble penalty on failure.
   bool attemptTackle(
     MatchState state,
     MatchPlayerState tackler,
     MatchPlayerState carrier,
   ) {
-    if (tackler.tackleCooldown > 0.0) return false;
+    if (tackler.tackleCooldown > 0.0 || tackler.isStumbling) return false;
     if (tackler.position.distanceTo(carrier.position) > GameConfig.tackleRange) {
       return false;
     }
 
     tackler.tackleCooldown = GameConfig.tackleCooldownSeconds;
-    final tackleScore = tackler.player.defending * 0.65 +
-        tackler.player.physical * 0.35 +
-        _rng.nextDouble() * 20.0;
-    final dribbleScore = carrier.player.dribbling * 0.65 +
-        carrier.player.physical * 0.35 +
-        _rng.nextDouble() * 18.0;
+    tackler.pose = PlayerActionPose.tackle;
+    tackler.poseTimer = 0.32;
 
-    if (tackleScore >= dribbleScore) {
+    // Check if tackling from behind
+    final toTackler = (tackler.position - carrier.position).normalized();
+    final isFromBehind = carrier.facing.dot(toTackler) < -0.25 ? 1.0 : 0.0;
+
+    final pWin = (0.45 +
+            (tackler.player.defending - carrier.player.dribbling) / 200.0 +
+            0.10 * (tackler.player.physical - carrier.player.physical) / 100.0 -
+            0.15 * isFromBehind)
+        .clamp(0.10, 0.85);
+
+    if (tackler.side == MatchSide.home) {
+      state.statistics.homeTackles += 1;
+    } else {
+      state.statistics.awayTackles += 1;
+    }
+
+    if (_rng.nextDouble() < pWin) {
       state.ball.ownerPlayerId = tackler.player.id;
       state.ball.lastTouchSide = tackler.side;
       state.ball.lastTouchPlayerId = tackler.player.id;
       state.ball.velocity = Vec3.zero;
       carrier.kickCooldown = 0.65;
-      tackler.kickCooldown = 0.22;
+      tackler.kickCooldown = 0.18;
 
       if (tackler.side == MatchSide.home && !tackler.isGoalkeeper) {
         state.selectedHomePlayerId = tackler.player.id;
       }
+
+      state.events.add(
+        MatchEvent(
+          minute: math.max(1, state.displayMinute),
+          side: tackler.side,
+          type: MatchEventType.tackle,
+          playerName: tackler.player.name,
+          description: '${tackler.player.name} topu kaptı!',
+        ),
+      );
       return true;
     } else {
-      // Failed tackle nudges ball slightly forward
-      final push = tackler.facing.normalized() * 0.2;
-      carrier.position = _clampPlayerToPitch(carrier.position + push);
+      tackler.stumbleTimer = GameConfig.failedTackleStumbleSeconds;
+      tackler.moveTarget = null;
       return false;
     }
   }
@@ -442,8 +636,8 @@ class PhysicsEngine {
 
   Vec2 _clampPlayerToPitch(Vec2 pos) {
     return Vec2(
-      pos.x.clamp(0.45, PitchConstants.length - 0.45),
-      pos.y.clamp(0.45, PitchConstants.width - 0.45),
+      pos.x.clamp(PitchConstants.minX + 0.4, PitchConstants.maxX - 0.4),
+      pos.y.clamp(PitchConstants.minY + 0.4, PitchConstants.maxY - 0.4),
     );
   }
 }

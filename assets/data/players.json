@@ -1,0 +1,1992 @@
+﻿[
+    {
+        "id":  "gs_1",
+        "name":  "Fernando Muslera",
+        "position":  "GK",
+        "age":  37,
+        "overall":  82,
+        "potential":  82,
+        "speed":  58,
+        "shooting":  42,
+        "passing":  72,
+        "dribbling":  60,
+        "defending":  81,
+        "physical":  78,
+        "stamina":  74,
+        "jerseyNumber":  1,
+        "contract":  {
+                         "weeklyWage":  29947,
+                         "endSeason":  3,
+                         "clubId":  "galatasaray"
+                     },
+        "gk":  {
+                   "reflexes":  83,
+                   "handling":  81,
+                   "positioning":  80
+               }
+    },
+    {
+        "id":  "gs_2",
+        "name":  "Günay Güvenç",
+        "position":  "GK",
+        "age":  32,
+        "overall":  74,
+        "potential":  75,
+        "speed":  55,
+        "shooting":  40,
+        "passing":  68,
+        "dribbling":  56,
+        "defending":  74,
+        "physical":  75,
+        "stamina":  72,
+        "jerseyNumber":  2,
+        "contract":  {
+                         "weeklyWage":  12422,
+                         "endSeason":  4,
+                         "clubId":  "galatasaray"
+                     },
+        "gk":  {
+                   "reflexes":  75,
+                   "handling":  74,
+                   "positioning":  74
+               }
+    },
+    {
+        "id":  "gs_3",
+        "name":  "Davinson Sánchez",
+        "position":  "DEF",
+        "age":  28,
+        "overall":  83,
+        "potential":  85,
+        "speed":  81,
+        "shooting":  56,
+        "passing":  74,
+        "dribbling":  70,
+        "defending":  84,
+        "physical":  85,
+        "stamina":  82,
+        "jerseyNumber":  3,
+        "contract":  {
+                         "weeklyWage":  33430,
+                         "endSeason":  2,
+                         "clubId":  "galatasaray"
+                     }
+    },
+    {
+        "id":  "gs_4",
+        "name":  "Abdülkerim Bardakcı",
+        "position":  "DEF",
+        "age":  29,
+        "overall":  80,
+        "potential":  81,
+        "speed":  72,
+        "shooting":  64,
+        "passing":  76,
+        "dribbling":  69,
+        "defending":  81,
+        "physical":  83,
+        "stamina":  80,
+        "jerseyNumber":  4,
+        "contract":  {
+                         "weeklyWage":  24033,
+                         "endSeason":  3,
+                         "clubId":  "galatasaray"
+                     }
+    },
+    {
+        "id":  "gs_5",
+        "name":  "Kaan Ayhan",
+        "position":  "DEF",
+        "age":  29,
+        "overall":  77,
+        "potential":  78,
+        "speed":  70,
+        "shooting":  63,
+        "passing":  77,
+        "dribbling":  72,
+        "defending":  78,
+        "physical":  78,
+        "stamina":  79,
+        "jerseyNumber":  5,
+        "contract":  {
+                         "weeklyWage":  17278,
+                         "endSeason":  4,
+                         "clubId":  "galatasaray"
+                     }
+    },
+    {
+        "id":  "gs_6",
+        "name":  "Lucas Torreira",
+        "position":  "MID",
+        "age":  28,
+        "overall":  83,
+        "potential":  84,
+        "speed":  79,
+        "shooting":  71,
+        "passing":  83,
+        "dribbling":  81,
+        "defending":  82,
+        "physical":  78,
+        "stamina":  90,
+        "jerseyNumber":  6,
+        "contract":  {
+                         "weeklyWage":  33430,
+                         "endSeason":  2,
+                         "clubId":  "galatasaray"
+                     }
+    },
+    {
+        "id":  "gs_7",
+        "name":  "Gabriel Sara",
+        "position":  "MID",
+        "age":  25,
+        "overall":  81,
+        "potential":  86,
+        "speed":  77,
+        "shooting":  78,
+        "passing":  84,
+        "dribbling":  82,
+        "defending":  70,
+        "physical":  76,
+        "stamina":  84,
+        "jerseyNumber":  7,
+        "contract":  {
+                         "weeklyWage":  26828,
+                         "endSeason":  3,
+                         "clubId":  "galatasaray"
+                     }
+    },
+    {
+        "id":  "gs_8",
+        "name":  "Barış Alper Yılmaz",
+        "position":  "FWD",
+        "age":  24,
+        "overall":  81,
+        "potential":  86,
+        "speed":  88,
+        "shooting":  79,
+        "passing":  74,
+        "dribbling":  82,
+        "defending":  62,
+        "physical":  84,
+        "stamina":  88,
+        "jerseyNumber":  8,
+        "contract":  {
+                         "weeklyWage":  26828,
+                         "endSeason":  4,
+                         "clubId":  "galatasaray"
+                     }
+    },
+    {
+        "id":  "gs_9",
+        "name":  "Mauro Icardi",
+        "position":  "FWD",
+        "age":  31,
+        "overall":  84,
+        "potential":  84,
+        "speed":  76,
+        "shooting":  88,
+        "passing":  74,
+        "dribbling":  80,
+        "defending":  45,
+        "physical":  78,
+        "stamina":  77,
+        "jerseyNumber":  9,
+        "contract":  {
+                         "weeklyWage":  37317,
+                         "endSeason":  2,
+                         "clubId":  "galatasaray"
+                     }
+    },
+    {
+        "id":  "fb_1",
+        "name":  "Dominik Livaković",
+        "position":  "GK",
+        "age":  29,
+        "overall":  82,
+        "potential":  84,
+        "speed":  60,
+        "shooting":  40,
+        "passing":  73,
+        "dribbling":  62,
+        "defending":  82,
+        "physical":  79,
+        "stamina":  76,
+        "jerseyNumber":  1,
+        "contract":  {
+                         "weeklyWage":  29947,
+                         "endSeason":  3,
+                         "clubId":  "fenerbahce"
+                     },
+        "gk":  {
+                   "reflexes":  83,
+                   "handling":  82,
+                   "positioning":  80
+               }
+    },
+    {
+        "id":  "fb_2",
+        "name":  "İrfan Can Eğribayat",
+        "position":  "GK",
+        "age":  26,
+        "overall":  75,
+        "potential":  79,
+        "speed":  58,
+        "shooting":  38,
+        "passing":  69,
+        "dribbling":  58,
+        "defending":  75,
+        "physical":  76,
+        "stamina":  74,
+        "jerseyNumber":  2,
+        "contract":  {
+                         "weeklyWage":  13866,
+                         "endSeason":  4,
+                         "clubId":  "fenerbahce"
+                     },
+        "gk":  {
+                   "reflexes":  76,
+                   "handling":  75,
+                   "positioning":  76
+               }
+    },
+    {
+        "id":  "fb_3",
+        "name":  "Çağlar Söyüncü",
+        "position":  "DEF",
+        "age":  28,
+        "overall":  80,
+        "potential":  82,
+        "speed":  76,
+        "shooting":  52,
+        "passing":  72,
+        "dribbling":  66,
+        "defending":  82,
+        "physical":  83,
+        "stamina":  80,
+        "jerseyNumber":  3,
+        "contract":  {
+                         "weeklyWage":  24033,
+                         "endSeason":  2,
+                         "clubId":  "fenerbahce"
+                     }
+    },
+    {
+        "id":  "fb_4",
+        "name":  "Jayden Oosterwolde",
+        "position":  "DEF",
+        "age":  23,
+        "overall":  79,
+        "potential":  85,
+        "speed":  87,
+        "shooting":  60,
+        "passing":  73,
+        "dribbling":  75,
+        "defending":  78,
+        "physical":  82,
+        "stamina":  85,
+        "jerseyNumber":  4,
+        "contract":  {
+                         "weeklyWage":  21530,
+                         "endSeason":  3,
+                         "clubId":  "fenerbahce"
+                     }
+    },
+    {
+        "id":  "fb_5",
+        "name":  "Alexander Djiku",
+        "position":  "DEF",
+        "age":  30,
+        "overall":  79,
+        "potential":  80,
+        "speed":  75,
+        "shooting":  55,
+        "passing":  74,
+        "dribbling":  69,
+        "defending":  80,
+        "physical":  81,
+        "stamina":  81,
+        "jerseyNumber":  5,
+        "contract":  {
+                         "weeklyWage":  21530,
+                         "endSeason":  4,
+                         "clubId":  "fenerbahce"
+                     }
+    },
+    {
+        "id":  "fb_6",
+        "name":  "Fred Rodrigues",
+        "position":  "MID",
+        "age":  31,
+        "overall":  82,
+        "potential":  82,
+        "speed":  79,
+        "shooting":  73,
+        "passing":  83,
+        "dribbling":  81,
+        "defending":  78,
+        "physical":  75,
+        "stamina":  89,
+        "jerseyNumber":  6,
+        "contract":  {
+                         "weeklyWage":  29947,
+                         "endSeason":  2,
+                         "clubId":  "fenerbahce"
+                     }
+    },
+    {
+        "id":  "fb_7",
+        "name":  "Sebastian Szymański",
+        "position":  "MID",
+        "age":  25,
+        "overall":  81,
+        "potential":  85,
+        "speed":  81,
+        "shooting":  80,
+        "passing":  82,
+        "dribbling":  82,
+        "defending":  67,
+        "physical":  70,
+        "stamina":  86,
+        "jerseyNumber":  7,
+        "contract":  {
+                         "weeklyWage":  26828,
+                         "endSeason":  3,
+                         "clubId":  "fenerbahce"
+                     }
+    },
+    {
+        "id":  "fb_8",
+        "name":  "Dušan Tadić",
+        "position":  "FWD",
+        "age":  35,
+        "overall":  82,
+        "potential":  82,
+        "speed":  71,
+        "shooting":  81,
+        "passing":  87,
+        "dribbling":  84,
+        "defending":  50,
+        "physical":  74,
+        "stamina":  76,
+        "jerseyNumber":  8,
+        "contract":  {
+                         "weeklyWage":  29947,
+                         "endSeason":  4,
+                         "clubId":  "fenerbahce"
+                     }
+    },
+    {
+        "id":  "fb_9",
+        "name":  "Youssef En-Nesyri",
+        "position":  "FWD",
+        "age":  27,
+        "overall":  82,
+        "potential":  84,
+        "speed":  82,
+        "shooting":  84,
+        "passing":  69,
+        "dribbling":  76,
+        "defending":  48,
+        "physical":  83,
+        "stamina":  81,
+        "jerseyNumber":  9,
+        "contract":  {
+                         "weeklyWage":  29947,
+                         "endSeason":  2,
+                         "clubId":  "fenerbahce"
+                     }
+    },
+    {
+        "id":  "bjk_1",
+        "name":  "Mert Günok",
+        "position":  "GK",
+        "age":  35,
+        "overall":  80,
+        "potential":  80,
+        "speed":  56,
+        "shooting":  40,
+        "passing":  74,
+        "dribbling":  60,
+        "defending":  80,
+        "physical":  78,
+        "stamina":  74,
+        "jerseyNumber":  1,
+        "contract":  {
+                         "weeklyWage":  24033,
+                         "endSeason":  3,
+                         "clubId":  "besiktas"
+                     },
+        "gk":  {
+                   "reflexes":  81,
+                   "handling":  80,
+                   "positioning":  79
+               }
+    },
+    {
+        "id":  "bjk_2",
+        "name":  "Ersin Destanoğlu",
+        "position":  "GK",
+        "age":  23,
+        "overall":  74,
+        "potential":  81,
+        "speed":  58,
+        "shooting":  38,
+        "passing":  69,
+        "dribbling":  57,
+        "defending":  74,
+        "physical":  75,
+        "stamina":  76,
+        "jerseyNumber":  2,
+        "contract":  {
+                         "weeklyWage":  12422,
+                         "endSeason":  4,
+                         "clubId":  "besiktas"
+                     },
+        "gk":  {
+                   "reflexes":  75,
+                   "handling":  74,
+                   "positioning":  74
+               }
+    },
+    {
+        "id":  "bjk_3",
+        "name":  "Gabriel Paulista",
+        "position":  "DEF",
+        "age":  33,
+        "overall":  79,
+        "potential":  79,
+        "speed":  72,
+        "shooting":  52,
+        "passing":  72,
+        "dribbling":  65,
+        "defending":  81,
+        "physical":  82,
+        "stamina":  77,
+        "jerseyNumber":  3,
+        "contract":  {
+                         "weeklyWage":  21530,
+                         "endSeason":  2,
+                         "clubId":  "besiktas"
+                     }
+    },
+    {
+        "id":  "bjk_4",
+        "name":  "Felix Uduokhai",
+        "position":  "DEF",
+        "age":  27,
+        "overall":  78,
+        "potential":  82,
+        "speed":  76,
+        "shooting":  50,
+        "passing":  73,
+        "dribbling":  67,
+        "defending":  79,
+        "physical":  81,
+        "stamina":  80,
+        "jerseyNumber":  4,
+        "contract":  {
+                         "weeklyWage":  19287,
+                         "endSeason":  3,
+                         "clubId":  "besiktas"
+                     }
+    },
+    {
+        "id":  "bjk_5",
+        "name":  "Jonas Svensson",
+        "position":  "DEF",
+        "age":  31,
+        "overall":  76,
+        "potential":  76,
+        "speed":  78,
+        "shooting":  58,
+        "passing":  74,
+        "dribbling":  72,
+        "defending":  75,
+        "physical":  76,
+        "stamina":  84,
+        "jerseyNumber":  5,
+        "contract":  {
+                         "weeklyWage":  15478,
+                         "endSeason":  4,
+                         "clubId":  "besiktas"
+                     }
+    },
+    {
+        "id":  "bjk_6",
+        "name":  "Gedson Fernandes",
+        "position":  "MID",
+        "age":  25,
+        "overall":  81,
+        "potential":  85,
+        "speed":  84,
+        "shooting":  73,
+        "passing":  79,
+        "dribbling":  83,
+        "defending":  76,
+        "physical":  78,
+        "stamina":  89,
+        "jerseyNumber":  6,
+        "contract":  {
+                         "weeklyWage":  26828,
+                         "endSeason":  2,
+                         "clubId":  "besiktas"
+                     }
+    },
+    {
+        "id":  "bjk_7",
+        "name":  "Rafa Silva",
+        "position":  "MID",
+        "age":  31,
+        "overall":  83,
+        "potential":  83,
+        "speed":  87,
+        "shooting":  80,
+        "passing":  82,
+        "dribbling":  87,
+        "defending":  52,
+        "physical":  67,
+        "stamina":  82,
+        "jerseyNumber":  7,
+        "contract":  {
+                         "weeklyWage":  33430,
+                         "endSeason":  3,
+                         "clubId":  "besiktas"
+                     }
+    },
+    {
+        "id":  "bjk_8",
+        "name":  "Semih Kılıçsoy",
+        "position":  "FWD",
+        "age":  19,
+        "overall":  78,
+        "potential":  87,
+        "speed":  83,
+        "shooting":  80,
+        "passing":  72,
+        "dribbling":  81,
+        "defending":  44,
+        "physical":  77,
+        "stamina":  82,
+        "jerseyNumber":  8,
+        "contract":  {
+                         "weeklyWage":  19287,
+                         "endSeason":  4,
+                         "clubId":  "besiktas"
+                     }
+    },
+    {
+        "id":  "bjk_9",
+        "name":  "Ciro Immobile",
+        "position":  "FWD",
+        "age":  34,
+        "overall":  81,
+        "potential":  81,
+        "speed":  76,
+        "shooting":  85,
+        "passing":  72,
+        "dribbling":  78,
+        "defending":  42,
+        "physical":  76,
+        "stamina":  76,
+        "jerseyNumber":  9,
+        "contract":  {
+                         "weeklyWage":  26828,
+                         "endSeason":  2,
+                         "clubId":  "besiktas"
+                     }
+    },
+    {
+        "id":  "ts_1",
+        "name":  "Uğurcan Çakır",
+        "position":  "GK",
+        "age":  28,
+        "overall":  81,
+        "potential":  83,
+        "speed":  61,
+        "shooting":  41,
+        "passing":  73,
+        "dribbling":  62,
+        "defending":  81,
+        "physical":  80,
+        "stamina":  77,
+        "jerseyNumber":  1,
+        "contract":  {
+                         "weeklyWage":  26828,
+                         "endSeason":  3,
+                         "clubId":  "trabzonspor"
+                     },
+        "gk":  {
+                   "reflexes":  82,
+                   "handling":  81,
+                   "positioning":  80
+               }
+    },
+    {
+        "id":  "ts_2",
+        "name":  "Muhammet Taha Tepe",
+        "position":  "GK",
+        "age":  23,
+        "overall":  71,
+        "potential":  78,
+        "speed":  56,
+        "shooting":  36,
+        "passing":  65,
+        "dribbling":  54,
+        "defending":  71,
+        "physical":  73,
+        "stamina":  73,
+        "jerseyNumber":  2,
+        "contract":  {
+                         "weeklyWage":  8930,
+                         "endSeason":  4,
+                         "clubId":  "trabzonspor"
+                     },
+        "gk":  {
+                   "reflexes":  72,
+                   "handling":  71,
+                   "positioning":  72
+               }
+    },
+    {
+        "id":  "ts_3",
+        "name":  "Stefan Savić",
+        "position":  "DEF",
+        "age":  33,
+        "overall":  79,
+        "potential":  79,
+        "speed":  68,
+        "shooting":  50,
+        "passing":  73,
+        "dribbling":  66,
+        "defending":  82,
+        "physical":  81,
+        "stamina":  76,
+        "jerseyNumber":  3,
+        "contract":  {
+                         "weeklyWage":  21530,
+                         "endSeason":  2,
+                         "clubId":  "trabzonspor"
+                     }
+    },
+    {
+        "id":  "ts_4",
+        "name":  "Pedro Malheiro",
+        "position":  "DEF",
+        "age":  23,
+        "overall":  76,
+        "potential":  82,
+        "speed":  83,
+        "shooting":  63,
+        "passing":  74,
+        "dribbling":  76,
+        "defending":  73,
+        "physical":  74,
+        "stamina":  83,
+        "jerseyNumber":  4,
+        "contract":  {
+                         "weeklyWage":  15478,
+                         "endSeason":  3,
+                         "clubId":  "trabzonspor"
+                     }
+    },
+    {
+        "id":  "ts_5",
+        "name":  "Eren Elmalı",
+        "position":  "DEF",
+        "age":  24,
+        "overall":  75,
+        "potential":  80,
+        "speed":  81,
+        "shooting":  57,
+        "passing":  72,
+        "dribbling":  73,
+        "defending":  74,
+        "physical":  75,
+        "stamina":  82,
+        "jerseyNumber":  5,
+        "contract":  {
+                         "weeklyWage":  13866,
+                         "endSeason":  4,
+                         "clubId":  "trabzonspor"
+                     }
+    },
+    {
+        "id":  "ts_6",
+        "name":  "Batista Mendy",
+        "position":  "MID",
+        "age":  24,
+        "overall":  78,
+        "potential":  83,
+        "speed":  77,
+        "shooting":  65,
+        "passing":  77,
+        "dribbling":  76,
+        "defending":  79,
+        "physical":  84,
+        "stamina":  85,
+        "jerseyNumber":  6,
+        "contract":  {
+                         "weeklyWage":  19287,
+                         "endSeason":  2,
+                         "clubId":  "trabzonspor"
+                     }
+    },
+    {
+        "id":  "ts_7",
+        "name":  "Muhammed Cham",
+        "position":  "MID",
+        "age":  24,
+        "overall":  77,
+        "potential":  82,
+        "speed":  79,
+        "shooting":  76,
+        "passing":  79,
+        "dribbling":  80,
+        "defending":  55,
+        "physical":  69,
+        "stamina":  80,
+        "jerseyNumber":  7,
+        "contract":  {
+                         "weeklyWage":  17278,
+                         "endSeason":  3,
+                         "clubId":  "trabzonspor"
+                     }
+    },
+    {
+        "id":  "ts_8",
+        "name":  "Edin Višća",
+        "position":  "FWD",
+        "age":  34,
+        "overall":  78,
+        "potential":  78,
+        "speed":  77,
+        "shooting":  77,
+        "passing":  81,
+        "dribbling":  80,
+        "defending":  50,
+        "physical":  68,
+        "stamina":  78,
+        "jerseyNumber":  8,
+        "contract":  {
+                         "weeklyWage":  19287,
+                         "endSeason":  4,
+                         "clubId":  "trabzonspor"
+                     }
+    },
+    {
+        "id":  "ts_9",
+        "name":  "Simon Banza",
+        "position":  "FWD",
+        "age":  28,
+        "overall":  79,
+        "potential":  81,
+        "speed":  79,
+        "shooting":  81,
+        "passing":  68,
+        "dribbling":  75,
+        "defending":  46,
+        "physical":  84,
+        "stamina":  80,
+        "jerseyNumber":  9,
+        "contract":  {
+                         "weeklyWage":  21530,
+                         "endSeason":  2,
+                         "clubId":  "trabzonspor"
+                     }
+    },
+    {
+        "id":  "rma_1",
+        "name":  "Thibaut Courtois",
+        "position":  "GK",
+        "age":  32,
+        "overall":  89,
+        "potential":  89,
+        "speed":  61,
+        "shooting":  44,
+        "passing":  78,
+        "dribbling":  65,
+        "defending":  89,
+        "physical":  86,
+        "stamina":  78,
+        "jerseyNumber":  1,
+        "contract":  {
+                         "weeklyWage":  64679,
+                         "endSeason":  3,
+                         "clubId":  "real_madrid"
+                     },
+        "gk":  {
+                   "reflexes":  90,
+                   "handling":  89,
+                   "positioning":  88
+               }
+    },
+    {
+        "id":  "rma_2",
+        "name":  "Andriy Lunin",
+        "position":  "GK",
+        "age":  25,
+        "overall":  82,
+        "potential":  86,
+        "speed":  60,
+        "shooting":  42,
+        "passing":  75,
+        "dribbling":  62,
+        "defending":  82,
+        "physical":  79,
+        "stamina":  77,
+        "jerseyNumber":  2,
+        "contract":  {
+                         "weeklyWage":  29947,
+                         "endSeason":  4,
+                         "clubId":  "real_madrid"
+                     },
+        "gk":  {
+                   "reflexes":  83,
+                   "handling":  82,
+                   "positioning":  80
+               }
+    },
+    {
+        "id":  "rma_3",
+        "name":  "Antonio Rüdiger",
+        "position":  "DEF",
+        "age":  31,
+        "overall":  88,
+        "potential":  88,
+        "speed":  82,
+        "shooting":  62,
+        "passing":  76,
+        "dribbling":  71,
+        "defending":  88,
+        "physical":  89,
+        "stamina":  85,
+        "jerseyNumber":  3,
+        "contract":  {
+                         "weeklyWage":  57942,
+                         "endSeason":  2,
+                         "clubId":  "real_madrid"
+                     }
+    },
+    {
+        "id":  "rma_4",
+        "name":  "Éder Militão",
+        "position":  "DEF",
+        "age":  26,
+        "overall":  86,
+        "potential":  89,
+        "speed":  84,
+        "shooting":  58,
+        "passing":  77,
+        "dribbling":  74,
+        "defending":  87,
+        "physical":  85,
+        "stamina":  84,
+        "jerseyNumber":  4,
+        "contract":  {
+                         "weeklyWage":  46499,
+                         "endSeason":  3,
+                         "clubId":  "real_madrid"
+                     }
+    },
+    {
+        "id":  "rma_5",
+        "name":  "Dani Carvajal",
+        "position":  "DEF",
+        "age":  32,
+        "overall":  86,
+        "potential":  86,
+        "speed":  81,
+        "shooting":  67,
+        "passing":  82,
+        "dribbling":  79,
+        "defending":  84,
+        "physical":  81,
+        "stamina":  86,
+        "jerseyNumber":  5,
+        "contract":  {
+                         "weeklyWage":  46499,
+                         "endSeason":  4,
+                         "clubId":  "real_madrid"
+                     }
+    },
+    {
+        "id":  "rma_6",
+        "name":  "Federico Valverde",
+        "position":  "MID",
+        "age":  26,
+        "overall":  89,
+        "potential":  91,
+        "speed":  88,
+        "shooting":  84,
+        "passing":  86,
+        "dribbling":  85,
+        "defending":  82,
+        "physical":  85,
+        "stamina":  93,
+        "jerseyNumber":  6,
+        "contract":  {
+                         "weeklyWage":  64679,
+                         "endSeason":  2,
+                         "clubId":  "real_madrid"
+                     }
+    },
+    {
+        "id":  "rma_7",
+        "name":  "Jude Bellingham",
+        "position":  "MID",
+        "age":  21,
+        "overall":  90,
+        "potential":  94,
+        "speed":  82,
+        "shooting":  87,
+        "passing":  86,
+        "dribbling":  90,
+        "defending":  78,
+        "physical":  84,
+        "stamina":  90,
+        "jerseyNumber":  7,
+        "contract":  {
+                         "weeklyWage":  72200,
+                         "endSeason":  3,
+                         "clubId":  "real_madrid"
+                     }
+    },
+    {
+        "id":  "rma_8",
+        "name":  "Vinícius Júnior",
+        "position":  "FWD",
+        "age":  24,
+        "overall":  91,
+        "potential":  94,
+        "speed":  95,
+        "shooting":  85,
+        "passing":  82,
+        "dribbling":  94,
+        "defending":  42,
+        "physical":  72,
+        "stamina":  86,
+        "jerseyNumber":  8,
+        "contract":  {
+                         "weeklyWage":  80595,
+                         "endSeason":  4,
+                         "clubId":  "real_madrid"
+                     }
+    },
+    {
+        "id":  "rma_9",
+        "name":  "Kylian Mbappé",
+        "position":  "FWD",
+        "age":  25,
+        "overall":  91,
+        "potential":  94,
+        "speed":  97,
+        "shooting":  90,
+        "passing":  81,
+        "dribbling":  92,
+        "defending":  40,
+        "physical":  78,
+        "stamina":  87,
+        "jerseyNumber":  9,
+        "contract":  {
+                         "weeklyWage":  80595,
+                         "endSeason":  2,
+                         "clubId":  "real_madrid"
+                     }
+    },
+    {
+        "id":  "bar_1",
+        "name":  "Marc-André ter Stegen",
+        "position":  "GK",
+        "age":  32,
+        "overall":  87,
+        "potential":  87,
+        "speed":  61,
+        "shooting":  45,
+        "passing":  85,
+        "dribbling":  70,
+        "defending":  87,
+        "physical":  81,
+        "stamina":  77,
+        "jerseyNumber":  1,
+        "contract":  {
+                         "weeklyWage":  51906,
+                         "endSeason":  3,
+                         "clubId":  "barcelona"
+                     },
+        "gk":  {
+                   "reflexes":  88,
+                   "handling":  87,
+                   "positioning":  84
+               }
+    },
+    {
+        "id":  "bar_2",
+        "name":  "Iñaki Peña",
+        "position":  "GK",
+        "age":  25,
+        "overall":  78,
+        "potential":  82,
+        "speed":  59,
+        "shooting":  40,
+        "passing":  77,
+        "dribbling":  64,
+        "defending":  78,
+        "physical":  75,
+        "stamina":  75,
+        "jerseyNumber":  2,
+        "contract":  {
+                         "weeklyWage":  19287,
+                         "endSeason":  4,
+                         "clubId":  "barcelona"
+                     },
+        "gk":  {
+                   "reflexes":  79,
+                   "handling":  78,
+                   "positioning":  76
+               }
+    },
+    {
+        "id":  "bar_3",
+        "name":  "Ronald Araújo",
+        "position":  "DEF",
+        "age":  25,
+        "overall":  86,
+        "potential":  90,
+        "speed":  85,
+        "shooting":  59,
+        "passing":  75,
+        "dribbling":  72,
+        "defending":  87,
+        "physical":  88,
+        "stamina":  84,
+        "jerseyNumber":  3,
+        "contract":  {
+                         "weeklyWage":  46499,
+                         "endSeason":  2,
+                         "clubId":  "barcelona"
+                     }
+    },
+    {
+        "id":  "bar_4",
+        "name":  "Jules Koundé",
+        "position":  "DEF",
+        "age":  26,
+        "overall":  85,
+        "potential":  88,
+        "speed":  84,
+        "shooting":  61,
+        "passing":  80,
+        "dribbling":  79,
+        "defending":  86,
+        "physical":  81,
+        "stamina":  86,
+        "jerseyNumber":  4,
+        "contract":  {
+                         "weeklyWage":  41656,
+                         "endSeason":  3,
+                         "clubId":  "barcelona"
+                     }
+    },
+    {
+        "id":  "bar_5",
+        "name":  "Pau Cubarsí",
+        "position":  "DEF",
+        "age":  17,
+        "overall":  82,
+        "potential":  91,
+        "speed":  77,
+        "shooting":  52,
+        "passing":  83,
+        "dribbling":  76,
+        "defending":  83,
+        "physical":  77,
+        "stamina":  82,
+        "jerseyNumber":  5,
+        "contract":  {
+                         "weeklyWage":  29947,
+                         "endSeason":  4,
+                         "clubId":  "barcelona"
+                     }
+    },
+    {
+        "id":  "bar_6",
+        "name":  "Pedri González",
+        "position":  "MID",
+        "age":  22,
+        "overall":  87,
+        "potential":  92,
+        "speed":  79,
+        "shooting":  74,
+        "passing":  89,
+        "dribbling":  90,
+        "defending":  72,
+        "physical":  71,
+        "stamina":  86,
+        "jerseyNumber":  6,
+        "contract":  {
+                         "weeklyWage":  51906,
+                         "endSeason":  2,
+                         "clubId":  "barcelona"
+                     }
+    },
+    {
+        "id":  "bar_7",
+        "name":  "Dani Olmo",
+        "position":  "MID",
+        "age":  26,
+        "overall":  85,
+        "potential":  87,
+        "speed":  80,
+        "shooting":  82,
+        "passing":  85,
+        "dribbling":  87,
+        "defending":  61,
+        "physical":  70,
+        "stamina":  81,
+        "jerseyNumber":  7,
+        "contract":  {
+                         "weeklyWage":  41656,
+                         "endSeason":  3,
+                         "clubId":  "barcelona"
+                     }
+    },
+    {
+        "id":  "bar_8",
+        "name":  "Lamine Yamal",
+        "position":  "FWD",
+        "age":  17,
+        "overall":  86,
+        "potential":  95,
+        "speed":  88,
+        "shooting":  80,
+        "passing":  84,
+        "dribbling":  91,
+        "defending":  45,
+        "physical":  65,
+        "stamina":  82,
+        "jerseyNumber":  8,
+        "contract":  {
+                         "weeklyWage":  46499,
+                         "endSeason":  4,
+                         "clubId":  "barcelona"
+                     }
+    },
+    {
+        "id":  "bar_9",
+        "name":  "Robert Lewandowski",
+        "position":  "FWD",
+        "age":  36,
+        "overall":  88,
+        "potential":  88,
+        "speed":  75,
+        "shooting":  91,
+        "passing":  79,
+        "dribbling":  85,
+        "defending":  46,
+        "physical":  83,
+        "stamina":  78,
+        "jerseyNumber":  9,
+        "contract":  {
+                         "weeklyWage":  57942,
+                         "endSeason":  2,
+                         "clubId":  "barcelona"
+                     }
+    },
+    {
+        "id":  "mci_1",
+        "name":  "Ederson Moraes",
+        "position":  "GK",
+        "age":  31,
+        "overall":  87,
+        "potential":  87,
+        "speed":  64,
+        "shooting":  50,
+        "passing":  90,
+        "dribbling":  73,
+        "defending":  85,
+        "physical":  82,
+        "stamina":  77,
+        "jerseyNumber":  1,
+        "contract":  {
+                         "weeklyWage":  51906,
+                         "endSeason":  3,
+                         "clubId":  "man_city"
+                     },
+        "gk":  {
+                   "reflexes":  88,
+                   "handling":  85,
+                   "positioning":  84
+               }
+    },
+    {
+        "id":  "mci_2",
+        "name":  "Stefan Ortega",
+        "position":  "GK",
+        "age":  32,
+        "overall":  81,
+        "potential":  81,
+        "speed":  60,
+        "shooting":  42,
+        "passing":  81,
+        "dribbling":  66,
+        "defending":  81,
+        "physical":  78,
+        "stamina":  76,
+        "jerseyNumber":  2,
+        "contract":  {
+                         "weeklyWage":  26828,
+                         "endSeason":  4,
+                         "clubId":  "man_city"
+                     },
+        "gk":  {
+                   "reflexes":  82,
+                   "handling":  81,
+                   "positioning":  80
+               }
+    },
+    {
+        "id":  "mci_3",
+        "name":  "Rúben Dias",
+        "position":  "DEF",
+        "age":  27,
+        "overall":  88,
+        "potential":  90,
+        "speed":  75,
+        "shooting":  54,
+        "passing":  80,
+        "dribbling":  73,
+        "defending":  89,
+        "physical":  88,
+        "stamina":  84,
+        "jerseyNumber":  3,
+        "contract":  {
+                         "weeklyWage":  57942,
+                         "endSeason":  2,
+                         "clubId":  "man_city"
+                     }
+    },
+    {
+        "id":  "mci_4",
+        "name":  "Joško Gvardiol",
+        "position":  "DEF",
+        "age":  22,
+        "overall":  85,
+        "potential":  90,
+        "speed":  83,
+        "shooting":  70,
+        "passing":  81,
+        "dribbling":  80,
+        "defending":  85,
+        "physical":  85,
+        "stamina":  86,
+        "jerseyNumber":  4,
+        "contract":  {
+                         "weeklyWage":  41656,
+                         "endSeason":  3,
+                         "clubId":  "man_city"
+                     }
+    },
+    {
+        "id":  "mci_5",
+        "name":  "Kyle Walker",
+        "position":  "DEF",
+        "age":  34,
+        "overall":  83,
+        "potential":  83,
+        "speed":  89,
+        "shooting":  63,
+        "passing":  77,
+        "dribbling":  76,
+        "defending":  82,
+        "physical":  83,
+        "stamina":  84,
+        "jerseyNumber":  5,
+        "contract":  {
+                         "weeklyWage":  33430,
+                         "endSeason":  4,
+                         "clubId":  "man_city"
+                     }
+    },
+    {
+        "id":  "mci_6",
+        "name":  "Rodri Hernández",
+        "position":  "MID",
+        "age":  28,
+        "overall":  91,
+        "potential":  91,
+        "speed":  74,
+        "shooting":  82,
+        "passing":  91,
+        "dribbling":  85,
+        "defending":  88,
+        "physical":  87,
+        "stamina":  90,
+        "jerseyNumber":  6,
+        "contract":  {
+                         "weeklyWage":  80595,
+                         "endSeason":  2,
+                         "clubId":  "man_city"
+                     }
+    },
+    {
+        "id":  "mci_7",
+        "name":  "Kevin De Bruyne",
+        "position":  "MID",
+        "age":  33,
+        "overall":  89,
+        "potential":  89,
+        "speed":  73,
+        "shooting":  86,
+        "passing":  94,
+        "dribbling":  86,
+        "defending":  65,
+        "physical":  76,
+        "stamina":  79,
+        "jerseyNumber":  7,
+        "contract":  {
+                         "weeklyWage":  64679,
+                         "endSeason":  3,
+                         "clubId":  "man_city"
+                     }
+    },
+    {
+        "id":  "mci_8",
+        "name":  "Phil Foden",
+        "position":  "FWD",
+        "age":  24,
+        "overall":  88,
+        "potential":  91,
+        "speed":  85,
+        "shooting":  86,
+        "passing":  86,
+        "dribbling":  90,
+        "defending":  57,
+        "physical":  69,
+        "stamina":  85,
+        "jerseyNumber":  8,
+        "contract":  {
+                         "weeklyWage":  57942,
+                         "endSeason":  4,
+                         "clubId":  "man_city"
+                     }
+    },
+    {
+        "id":  "mci_9",
+        "name":  "Erling Haaland",
+        "position":  "FWD",
+        "age":  24,
+        "overall":  91,
+        "potential":  94,
+        "speed":  89,
+        "shooting":  94,
+        "passing":  70,
+        "dribbling":  81,
+        "defending":  47,
+        "physical":  90,
+        "stamina":  84,
+        "jerseyNumber":  9,
+        "contract":  {
+                         "weeklyWage":  80595,
+                         "endSeason":  2,
+                         "clubId":  "man_city"
+                     }
+    },
+    {
+        "id":  "liv_1",
+        "name":  "Alisson Becker",
+        "position":  "GK",
+        "age":  32,
+        "overall":  89,
+        "potential":  89,
+        "speed":  63,
+        "shooting":  45,
+        "passing":  86,
+        "dribbling":  70,
+        "defending":  89,
+        "physical":  84,
+        "stamina":  79,
+        "jerseyNumber":  1,
+        "contract":  {
+                         "weeklyWage":  64679,
+                         "endSeason":  3,
+                         "clubId":  "liverpool"
+                     },
+        "gk":  {
+                   "reflexes":  90,
+                   "handling":  89,
+                   "positioning":  86
+               }
+    },
+    {
+        "id":  "liv_2",
+        "name":  "Caoimhín Kelleher",
+        "position":  "GK",
+        "age":  26,
+        "overall":  80,
+        "potential":  84,
+        "speed":  60,
+        "shooting":  40,
+        "passing":  78,
+        "dribbling":  64,
+        "defending":  80,
+        "physical":  76,
+        "stamina":  77,
+        "jerseyNumber":  2,
+        "contract":  {
+                         "weeklyWage":  24033,
+                         "endSeason":  4,
+                         "clubId":  "liverpool"
+                     },
+        "gk":  {
+                   "reflexes":  81,
+                   "handling":  80,
+                   "positioning":  78
+               }
+    },
+    {
+        "id":  "liv_3",
+        "name":  "Virgil van Dijk",
+        "position":  "DEF",
+        "age":  33,
+        "overall":  89,
+        "potential":  89,
+        "speed":  79,
+        "shooting":  62,
+        "passing":  81,
+        "dribbling":  74,
+        "defending":  90,
+        "physical":  89,
+        "stamina":  82,
+        "jerseyNumber":  3,
+        "contract":  {
+                         "weeklyWage":  64679,
+                         "endSeason":  2,
+                         "clubId":  "liverpool"
+                     }
+    },
+    {
+        "id":  "liv_4",
+        "name":  "Ibrahima Konaté",
+        "position":  "DEF",
+        "age":  25,
+        "overall":  84,
+        "potential":  88,
+        "speed":  82,
+        "shooting":  52,
+        "passing":  74,
+        "dribbling":  71,
+        "defending":  85,
+        "physical":  87,
+        "stamina":  82,
+        "jerseyNumber":  4,
+        "contract":  {
+                         "weeklyWage":  37317,
+                         "endSeason":  3,
+                         "clubId":  "liverpool"
+                     }
+    },
+    {
+        "id":  "liv_5",
+        "name":  "Trent Alexander-Arnold",
+        "position":  "DEF",
+        "age":  26,
+        "overall":  86,
+        "potential":  88,
+        "speed":  79,
+        "shooting":  76,
+        "passing":  92,
+        "dribbling":  82,
+        "defending":  78,
+        "physical":  74,
+        "stamina":  84,
+        "jerseyNumber":  5,
+        "contract":  {
+                         "weeklyWage":  46499,
+                         "endSeason":  4,
+                         "clubId":  "liverpool"
+                     }
+    },
+    {
+        "id":  "liv_6",
+        "name":  "Alexis Mac Allister",
+        "position":  "MID",
+        "age":  25,
+        "overall":  86,
+        "potential":  88,
+        "speed":  75,
+        "shooting":  81,
+        "passing":  87,
+        "dribbling":  85,
+        "defending":  79,
+        "physical":  78,
+        "stamina":  87,
+        "jerseyNumber":  6,
+        "contract":  {
+                         "weeklyWage":  46499,
+                         "endSeason":  2,
+                         "clubId":  "liverpool"
+                     }
+    },
+    {
+        "id":  "liv_7",
+        "name":  "Dominik Szoboszlai",
+        "position":  "MID",
+        "age":  24,
+        "overall":  83,
+        "potential":  87,
+        "speed":  83,
+        "shooting":  83,
+        "passing":  83,
+        "dribbling":  82,
+        "defending":  69,
+        "physical":  79,
+        "stamina":  88,
+        "jerseyNumber":  7,
+        "contract":  {
+                         "weeklyWage":  33430,
+                         "endSeason":  3,
+                         "clubId":  "liverpool"
+                     }
+    },
+    {
+        "id":  "liv_8",
+        "name":  "Mohamed Salah",
+        "position":  "FWD",
+        "age":  32,
+        "overall":  90,
+        "potential":  90,
+        "speed":  89,
+        "shooting":  89,
+        "passing":  84,
+        "dribbling":  89,
+        "defending":  47,
+        "physical":  77,
+        "stamina":  85,
+        "jerseyNumber":  8,
+        "contract":  {
+                         "weeklyWage":  72200,
+                         "endSeason":  4,
+                         "clubId":  "liverpool"
+                     }
+    },
+    {
+        "id":  "liv_9",
+        "name":  "Luis Díaz",
+        "position":  "FWD",
+        "age":  27,
+        "overall":  85,
+        "potential":  86,
+        "speed":  90,
+        "shooting":  81,
+        "passing":  77,
+        "dribbling":  88,
+        "defending":  52,
+        "physical":  74,
+        "stamina":  86,
+        "jerseyNumber":  9,
+        "contract":  {
+                         "weeklyWage":  41656,
+                         "endSeason":  2,
+                         "clubId":  "liverpool"
+                     }
+    },
+    {
+        "id":  "int_1",
+        "name":  "Yann Sommer",
+        "position":  "GK",
+        "age":  35,
+        "overall":  86,
+        "potential":  86,
+        "speed":  61,
+        "shooting":  42,
+        "passing":  82,
+        "dribbling":  67,
+        "defending":  86,
+        "physical":  78,
+        "stamina":  75,
+        "jerseyNumber":  1,
+        "contract":  {
+                         "weeklyWage":  46499,
+                         "endSeason":  3,
+                         "clubId":  "inter"
+                     },
+        "gk":  {
+                   "reflexes":  87,
+                   "handling":  86,
+                   "positioning":  82
+               }
+    },
+    {
+        "id":  "int_2",
+        "name":  "Josep Martínez",
+        "position":  "GK",
+        "age":  26,
+        "overall":  78,
+        "potential":  83,
+        "speed":  59,
+        "shooting":  40,
+        "passing":  76,
+        "dribbling":  62,
+        "defending":  78,
+        "physical":  77,
+        "stamina":  76,
+        "jerseyNumber":  2,
+        "contract":  {
+                         "weeklyWage":  19287,
+                         "endSeason":  4,
+                         "clubId":  "inter"
+                     },
+        "gk":  {
+                   "reflexes":  79,
+                   "handling":  78,
+                   "positioning":  78
+               }
+    },
+    {
+        "id":  "int_3",
+        "name":  "Alessandro Bastoni",
+        "position":  "DEF",
+        "age":  25,
+        "overall":  87,
+        "potential":  90,
+        "speed":  78,
+        "shooting":  57,
+        "passing":  83,
+        "dribbling":  77,
+        "defending":  88,
+        "physical":  84,
+        "stamina":  84,
+        "jerseyNumber":  3,
+        "contract":  {
+                         "weeklyWage":  51906,
+                         "endSeason":  2,
+                         "clubId":  "inter"
+                     }
+    },
+    {
+        "id":  "int_4",
+        "name":  "Benjamin Pavard",
+        "position":  "DEF",
+        "age":  28,
+        "overall":  84,
+        "potential":  85,
+        "speed":  79,
+        "shooting":  64,
+        "passing":  79,
+        "dribbling":  75,
+        "defending":  85,
+        "physical":  81,
+        "stamina":  83,
+        "jerseyNumber":  4,
+        "contract":  {
+                         "weeklyWage":  37317,
+                         "endSeason":  3,
+                         "clubId":  "inter"
+                     }
+    },
+    {
+        "id":  "int_5",
+        "name":  "Federico Dimarco",
+        "position":  "DEF",
+        "age":  27,
+        "overall":  85,
+        "potential":  86,
+        "speed":  83,
+        "shooting":  78,
+        "passing":  85,
+        "dribbling":  82,
+        "defending":  79,
+        "physical":  75,
+        "stamina":  86,
+        "jerseyNumber":  5,
+        "contract":  {
+                         "weeklyWage":  41656,
+                         "endSeason":  4,
+                         "clubId":  "inter"
+                     }
+    },
+    {
+        "id":  "int_6",
+        "name":  "Hakan Çalhanoğlu",
+        "position":  "MID",
+        "age":  30,
+        "overall":  87,
+        "potential":  87,
+        "speed":  74,
+        "shooting":  85,
+        "passing":  90,
+        "dribbling":  84,
+        "defending":  77,
+        "physical":  75,
+        "stamina":  85,
+        "jerseyNumber":  6,
+        "contract":  {
+                         "weeklyWage":  51906,
+                         "endSeason":  2,
+                         "clubId":  "inter"
+                     }
+    },
+    {
+        "id":  "int_7",
+        "name":  "Nicolò Barella",
+        "position":  "MID",
+        "age":  27,
+        "overall":  87,
+        "potential":  89,
+        "speed":  82,
+        "shooting":  79,
+        "passing":  86,
+        "dribbling":  86,
+        "defending":  80,
+        "physical":  79,
+        "stamina":  92,
+        "jerseyNumber":  7,
+        "contract":  {
+                         "weeklyWage":  51906,
+                         "endSeason":  3,
+                         "clubId":  "inter"
+                     }
+    },
+    {
+        "id":  "int_8",
+        "name":  "Marcus Thuram",
+        "position":  "FWD",
+        "age":  27,
+        "overall":  84,
+        "potential":  86,
+        "speed":  87,
+        "shooting":  82,
+        "passing":  76,
+        "dribbling":  83,
+        "defending":  49,
+        "physical":  85,
+        "stamina":  83,
+        "jerseyNumber":  8,
+        "contract":  {
+                         "weeklyWage":  37317,
+                         "endSeason":  4,
+                         "clubId":  "inter"
+                     }
+    },
+    {
+        "id":  "int_9",
+        "name":  "Lautaro Martínez",
+        "position":  "FWD",
+        "age":  27,
+        "overall":  89,
+        "potential":  91,
+        "speed":  83,
+        "shooting":  89,
+        "passing":  77,
+        "dribbling":  86,
+        "defending":  54,
+        "physical":  83,
+        "stamina":  86,
+        "jerseyNumber":  9,
+        "contract":  {
+                         "weeklyWage":  64679,
+                         "endSeason":  2,
+                         "clubId":  "inter"
+                     }
+    },
+    {
+        "id":  "bay_1",
+        "name":  "Manuel Neuer",
+        "position":  "GK",
+        "age":  38,
+        "overall":  86,
+        "potential":  86,
+        "speed":  62,
+        "shooting":  46,
+        "passing":  87,
+        "dribbling":  72,
+        "defending":  86,
+        "physical":  82,
+        "stamina":  73,
+        "jerseyNumber":  1,
+        "contract":  {
+                         "weeklyWage":  46499,
+                         "endSeason":  3,
+                         "clubId":  "bayern"
+                     },
+        "gk":  {
+                   "reflexes":  87,
+                   "handling":  86,
+                   "positioning":  84
+               }
+    },
+    {
+        "id":  "bay_2",
+        "name":  "Daniel Peretz",
+        "position":  "GK",
+        "age":  24,
+        "overall":  75,
+        "potential":  82,
+        "speed":  58,
+        "shooting":  38,
+        "passing":  72,
+        "dribbling":  60,
+        "defending":  75,
+        "physical":  76,
+        "stamina":  75,
+        "jerseyNumber":  2,
+        "contract":  {
+                         "weeklyWage":  13866,
+                         "endSeason":  4,
+                         "clubId":  "bayern"
+                     },
+        "gk":  {
+                   "reflexes":  76,
+                   "handling":  75,
+                   "positioning":  76
+               }
+    },
+    {
+        "id":  "bay_3",
+        "name":  "Dayot Upamecano",
+        "position":  "DEF",
+        "age":  26,
+        "overall":  84,
+        "potential":  87,
+        "speed":  84,
+        "shooting":  54,
+        "passing":  77,
+        "dribbling":  73,
+        "defending":  84,
+        "physical":  86,
+        "stamina":  82,
+        "jerseyNumber":  3,
+        "contract":  {
+                         "weeklyWage":  37317,
+                         "endSeason":  2,
+                         "clubId":  "bayern"
+                     }
+    },
+    {
+        "id":  "bay_4",
+        "name":  "Kim Min-jae",
+        "position":  "DEF",
+        "age":  28,
+        "overall":  85,
+        "potential":  87,
+        "speed":  81,
+        "shooting":  53,
+        "passing":  76,
+        "dribbling":  70,
+        "defending":  86,
+        "physical":  87,
+        "stamina":  84,
+        "jerseyNumber":  4,
+        "contract":  {
+                         "weeklyWage":  41656,
+                         "endSeason":  3,
+                         "clubId":  "bayern"
+                     }
+    },
+    {
+        "id":  "bay_5",
+        "name":  "Alphonso Davies",
+        "position":  "DEF",
+        "age":  24,
+        "overall":  84,
+        "potential":  88,
+        "speed":  95,
+        "shooting":  66,
+        "passing":  78,
+        "dribbling":  85,
+        "defending":  78,
+        "physical":  79,
+        "stamina":  88,
+        "jerseyNumber":  5,
+        "contract":  {
+                         "weeklyWage":  37317,
+                         "endSeason":  4,
+                         "clubId":  "bayern"
+                     }
+    },
+    {
+        "id":  "bay_6",
+        "name":  "Joshua Kimmich",
+        "position":  "MID",
+        "age":  29,
+        "overall":  87,
+        "potential":  87,
+        "speed":  73,
+        "shooting":  76,
+        "passing":  89,
+        "dribbling":  84,
+        "defending":  83,
+        "physical":  79,
+        "stamina":  90,
+        "jerseyNumber":  6,
+        "contract":  {
+                         "weeklyWage":  51906,
+                         "endSeason":  2,
+                         "clubId":  "bayern"
+                     }
+    },
+    {
+        "id":  "bay_7",
+        "name":  "Jamal Musiala",
+        "position":  "MID",
+        "age":  21,
+        "overall":  88,
+        "potential":  93,
+        "speed":  85,
+        "shooting":  82,
+        "passing":  84,
+        "dribbling":  93,
+        "defending":  60,
+        "physical":  69,
+        "stamina":  84,
+        "jerseyNumber":  7,
+        "contract":  {
+                         "weeklyWage":  57942,
+                         "endSeason":  3,
+                         "clubId":  "bayern"
+                     }
+    },
+    {
+        "id":  "bay_8",
+        "name":  "Michael Olise",
+        "position":  "FWD",
+        "age":  23,
+        "overall":  84,
+        "potential":  89,
+        "speed":  84,
+        "shooting":  81,
+        "passing":  84,
+        "dribbling":  87,
+        "defending":  52,
+        "physical":  71,
+        "stamina":  82,
+        "jerseyNumber":  8,
+        "contract":  {
+                         "weeklyWage":  37317,
+                         "endSeason":  4,
+                         "clubId":  "bayern"
+                     }
+    },
+    {
+        "id":  "bay_9",
+        "name":  "Harry Kane",
+        "position":  "FWD",
+        "age":  31,
+        "overall":  90,
+        "potential":  90,
+        "speed":  71,
+        "shooting":  93,
+        "passing":  85,
+        "dribbling":  83,
+        "defending":  50,
+        "physical":  84,
+        "stamina":  81,
+        "jerseyNumber":  9,
+        "contract":  {
+                         "weeklyWage":  72200,
+                         "endSeason":  2,
+                         "clubId":  "bayern"
+                     }
+    }
+]

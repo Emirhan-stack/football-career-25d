@@ -3,38 +3,54 @@ import 'dart:ui';
 
 import 'package:flutter/painting.dart' show Alignment, RadialGradient;
 
-import '../../core/math/isometric_projection.dart';
+import '../../core/math/iso.dart';
 import '../../core/math/vec3.dart';
 import '../../domain/models/match.dart';
 
-/// Renders the match ball with ground shadow scaling by height Z and spin patches.
+/// Renders the match ball with Section 6.4 height-scaled shadow (1 / (1 + z * 0.25)),
+/// motion trail, and speed-proportional spin seam.
 class BallRenderer {
   const BallRenderer();
 
   void paintBall(
     Canvas canvas,
-    IsometricProjection proj,
-    BallState ball,
-  ) {
-    final groundPos = proj.worldToScreen(Vec3(ball.position.x, ball.position.y, 0.0));
-    final ballPos = proj.worldToScreen(ball.position);
-    final scale = (proj.zoom / 18.0) * proj.scaleAt(ball.position.x, ball.position.y);
+    IsoTransform iso, {
+    required BallState runtimeBall,
+    required Vec3 position,
+    required double spinPhase,
+  }) {
+    final scale = (iso.scale / 18.0) * iso.depthScale(position.x, position.y);
 
-    // Height-attenuated shadow
-    final heightRatio = (ball.position.z / 4.5).clamp(0.0, 1.0);
-    final shadowScale = 1.0 - heightRatio * 0.48;
-    final shadowAlpha = (0.42 - heightRatio * 0.25).clamp(0.12, 0.45);
+    // 1. Shot / air motion trail
+    if (runtimeBall.trail.length > 1) {
+      for (var i = 0; i < runtimeBall.trail.length; i++) {
+        final t = (i + 1) / runtimeBall.trail.length;
+        final pt = iso.worldToScreen(runtimeBall.trail[i]);
+        canvas.drawCircle(
+          pt,
+          (3.2 * scale * t).clamp(1.2, 5.0),
+          Paint()..color = Color.fromRGBO(255, 255, 255, 0.16 * t),
+        );
+      }
+    }
+
+    // 2. Ground shadow scaled by 1 / (1 + z * 0.25)
+    final groundPos = iso.worldToScreen(Vec3(position.x, position.y, 0.0));
+    final shadowFactor = 1.0 / (1.0 + math.max(0.0, position.z) * 0.25);
+    final shadowAlpha = (0.44 * shadowFactor).clamp(0.12, 0.44);
     canvas.drawOval(
       Rect.fromCenter(
-        center: groundPos.translate(1.5 * scale, 1.0 * scale),
-        width: 11.5 * scale * shadowScale,
-        height: 6.2 * scale * shadowScale,
+        center: groundPos.translate(1.4 * scale, 0.9 * scale),
+        width: 10.5 * scale * shadowFactor,
+        height: 5.8 * scale * shadowFactor,
       ),
       Paint()..color = Color.fromRGBO(0, 0, 0, shadowAlpha),
     );
 
-    // Ball body with 3D radial shading
-    final radius = (4.6 * scale * (1.0 + heightRatio * 0.14)).clamp(3.2, 8.5);
+    // 3. Ball body at height z
+    final ballPos = iso.worldToScreen(position);
+    final radius = (4.3 * scale * (1.0 + (position.z / 6.0).clamp(0.0, 0.15)))
+        .clamp(3.0, 8.2);
     final ballRect = Rect.fromCircle(center: ballPos, radius: radius);
 
     canvas.drawCircle(
@@ -51,10 +67,9 @@ class BallRenderer {
         ).createShader(ballRect),
     );
 
-    // Rotating pentagon seam detail
     final patchOffset = Offset(
-      math.cos(ball.spinPhase) * radius * 0.42,
-      math.sin(ball.spinPhase) * radius * 0.28,
+      math.cos(spinPhase) * radius * 0.42,
+      math.sin(spinPhase) * radius * 0.28,
     );
     canvas.drawCircle(
       ballPos + patchOffset,
@@ -62,14 +77,13 @@ class BallRenderer {
       Paint()..color = const Color(0xFF212121),
     );
 
-    // Crisp rim
     canvas.drawCircle(
       ballPos,
       radius,
       Paint()
         ..color = const Color(0x88000000)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 0.9,
+        ..strokeWidth = 0.85,
     );
   }
 }

@@ -1,0 +1,17 @@
+{
+  "goal": [
+    "{dk}' — {oyuncu} ({takim}) topu ağlarla buluşturdu!",
+    "{dk}' — Müthiş bitiricilik! {oyuncu} ({takim}) skoru değiştirdi.",
+    "{dk}' — {takim} golü buldu! Ceza alanı içinden net vuruş: {oyuncu}.",
+    "{dk}' — Harika organizasyon ve gol! {oyuncu} ({takim}) fileleri havalandırdı."
+  ],
+  "save": [
+    "{dk}' — {oyuncu} ({takim}) köşeden inanılmaz çıkardı!",
+    "{dk}' — Kaleci {oyuncu} kritik bir kurtarışa imza attı."
+  ],
+  "summary": {
+    "winDominant": "{kazanan}, sahadaki oyunu baştan sona kontrol ederek {skor} ile net bir galibiyet aldı.",
+    "winClose": "Kıran kırana geçen mücadelede {kazanan}, kritik anlarda daha soğukkanlı kalarak sahadan {skor} galip ayrıldı.",
+    "draw": "İki takımın da dengeli mücadelesi sonucunda puanlar {skor} ile paylaşıldı."
+  }
+}

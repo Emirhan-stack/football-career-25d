@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/math/rng.dart';
 import '../../../core/utilities/color_utils.dart';
 import '../../../data/repositories/club_repository.dart';
 import '../../../domain/engines/simulation_engine.dart';
@@ -8,7 +9,7 @@ import '../../../domain/models/team.dart';
 import '../career/career_hub_screen.dart';
 import '../match/match_screen.dart';
 
-/// Entry screen allowing immediate 5v5 playable match, match simulation, or career preview.
+/// Entry screen allowing immediate 5v5 playable match, match simulation, or full career mode.
 class MainMenuScreen extends StatefulWidget {
   final ClubRepository repository;
 
@@ -19,10 +20,11 @@ class MainMenuScreen extends StatefulWidget {
 }
 
 class _MainMenuScreenState extends State<MainMenuScreen> {
-  final SimulationEngine _simulator = SimulationEngine();
+  final SimulationEngine _simulator = SimulationEngine(seed: 2026);
   List<Team> _teams = const [];
   Team? _homeTeam;
   Team? _awayTeam;
+  DifficultyLevel _difficulty = DifficultyLevel.normal;
   String? _error;
   bool _loading = true;
 
@@ -58,7 +60,12 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
 
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => MatchScreen(homeTeam: home, awayTeam: away),
+        builder: (_) => MatchScreen(
+          homeTeam: home,
+          awayTeam: away,
+          difficulty: _difficulty,
+          seed: Rng.deriveMatchSeed(2026, 1, 1, home.id, away.id),
+        ),
       ),
     );
   }
@@ -68,7 +75,11 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
     final away = _awayTeam;
     if (home == null || away == null) return;
 
-    final result = _simulator.simulateMatch(homeTeam: home, awayTeam: away);
+    final result = _simulator.simulateMatch(
+      homeTeam: home,
+      awayTeam: away,
+      seed: DateTime.now().millisecondsSinceEpoch,
+    );
     _showSimulationDialog(result);
   }
 
@@ -131,12 +142,16 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
     );
   }
 
-  void _openCareerPreview() {
+  void _openCareer() {
     final home = _homeTeam;
     if (home == null) return;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => CareerHubScreen(teams: _teams, selectedClub: home),
+        builder: (_) => CareerHubScreen(
+          teams: _teams,
+          selectedClub: home,
+          difficulty: _difficulty,
+        ),
       ),
     );
   }
@@ -159,7 +174,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                     padding: const EdgeInsets.all(20),
                     child: Center(
                       child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 680),
+                        constraints: const BoxConstraints(maxWidth: 700),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
@@ -175,11 +190,11 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                             ),
                             const SizedBox(height: 6),
                             const Text(
-                              '5v5 İzometrik Maç Motoru • 10 Kulüp • 90 Futbolcu',
+                              '60 Hz Belirlenimci 5v5 Motor • 10 Kulüp • 90 Futbolcu',
                               textAlign: TextAlign.center,
                               style: TextStyle(color: Colors.white70, fontSize: 13),
                             ),
-                            const SizedBox(height: 22),
+                            const SizedBox(height: 18),
                             Row(
                               children: [
                                 Expanded(
@@ -211,7 +226,31 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 24),
+                            const SizedBox(height: 14),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const Text(
+                                  'Zorluk: ',
+                                  style: TextStyle(color: Colors.white70, fontSize: 13),
+                                ),
+                                const SizedBox(width: 8),
+                                SegmentedButton<DifficultyLevel>(
+                                  segments: DifficultyLevel.values
+                                      .map(
+                                        (d) => ButtonSegment(
+                                          value: d,
+                                          label: Text(d.labelTr, style: const TextStyle(fontSize: 12)),
+                                        ),
+                                      )
+                                      .toList(),
+                                  selected: {_difficulty},
+                                  onSelectionChanged: (sel) =>
+                                      setState(() => _difficulty = sel.first),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 20),
                             FilledButton.icon(
                               onPressed: _openMatch,
                               style: FilledButton.styleFrom(
@@ -245,14 +284,14 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                                 const SizedBox(width: 12),
                                 Expanded(
                                   child: OutlinedButton.icon(
-                                    onPressed: _openCareerPreview,
+                                    onPressed: _openCareer,
                                     style: OutlinedButton.styleFrom(
                                       foregroundColor: Colors.white,
                                       side: const BorderSide(color: Colors.white30),
                                       padding: const EdgeInsets.symmetric(vertical: 14),
                                     ),
                                     icon: const Icon(Icons.emoji_events_outlined),
-                                    label: const Text('Kariyer Merkezi'),
+                                    label: const Text('Kariyer Başlat'),
                                   ),
                                 ),
                               ],

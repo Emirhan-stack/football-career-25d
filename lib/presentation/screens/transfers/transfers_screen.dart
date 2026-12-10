@@ -31,7 +31,7 @@ class TransfersScreen extends StatelessWidget {
             leading: CircleAvatar(child: Text(p.position)),
             title: Text(p.name),
             subtitle: Text('GEN ${p.overall} • POT ${p.potential} • Yaş ${p.age}'),
-            trailing: Text('€${price}M'),
+            trailing: Text('€${price.toStringAsFixed(1)}M'),
           );
         },
       ),
