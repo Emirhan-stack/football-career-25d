@@ -70,6 +70,10 @@ void main() {
     final simA = SimulationEngine(seed: 999).simulateMatch(homeTeam: home, awayTeam: away, seed: 999);
     final simB = SimulationEngine(seed: 999).simulateMatch(homeTeam: home, awayTeam: away, seed: 999);
 
+    expect(
+      Rng.deriveMatchSeed(2026, 1, 1, home.id, away.id),
+      Rng.deriveMatchSeed(2026, 1, 1, home.id, away.id),
+    );
     expect(simA.homeScore, simB.homeScore);
     expect(simA.awayScore, simB.awayScore);
     expect(simA.statistics.homeShots, simB.statistics.homeShots);
