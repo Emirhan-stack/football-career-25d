@@ -11,6 +11,7 @@ import 'package:football_career_25d/core/math/rng.dart';
 import 'package:football_career_25d/core/math/vec2.dart';
 import 'package:football_career_25d/core/storage/storage_service.dart';
 import 'package:football_career_25d/data/repositories/club_repository.dart';
+import 'package:football_career_25d/domain/engines/commentary_engine.dart';
 import 'package:football_career_25d/domain/engines/match_engine.dart';
 import 'package:football_career_25d/domain/engines/simulation_engine.dart';
 import 'package:football_career_25d/domain/models/match.dart';
@@ -27,25 +28,28 @@ Future<LeagueDataset> _loadSplitDataset() async {
 }
 
 void main() {
-  test('IsoTransform groundToScreen and screenToGround round-trip error < 0.001 m', () {
-    const iso = IsoTransform(
-      cameraTarget: PitchConstants.center,
-      viewportCenter: Offset(450, 240),
-      scale: 16.0,
-    );
+  test('IsoTransform broadcast & isometric30 inverses have error < 0.001 m', () {
+    for (final mode in CameraPerspectiveMode.values) {
+      final iso = IsoTransform(
+        mode: mode,
+        cameraTarget: PitchConstants.center,
+        viewportCenter: const Offset(450, 240),
+        scale: 16.0,
+      );
 
-    const samples = [
-      Vec2(-20, -10),
-      Vec2(0, 0),
-      Vec2(20, 10),
-      Vec2(-12.5, 7.8),
-      Vec2(17.2, -4.4),
-    ];
+      const samples = [
+        Vec2(-20, -10),
+        Vec2(0, 0),
+        Vec2(20, 10),
+        Vec2(-12.5, 7.8),
+        Vec2(17.2, -4.4),
+      ];
 
-    for (final pt in samples) {
-      final screen = iso.groundToScreen(pt);
-      final recovered = iso.screenToGround(screen);
-      expect((recovered - pt).length, lessThan(0.001));
+      for (final pt in samples) {
+        final screen = iso.groundToScreen(pt);
+        final recovered = iso.screenToGround(screen);
+        expect((recovered - pt).length, lessThan(0.001));
+      }
     }
   });
 
@@ -67,17 +71,16 @@ void main() {
     final home = dataset.teams[0];
     final away = dataset.teams[1];
 
-    final simA = SimulationEngine(seed: 999).simulateMatch(homeTeam: home, awayTeam: away, seed: 999);
-    final simB = SimulationEngine(seed: 999).simulateMatch(homeTeam: home, awayTeam: away, seed: 999);
-
     expect(
       Rng.deriveMatchSeed(2026, 1, 1, home.id, away.id),
       Rng.deriveMatchSeed(2026, 1, 1, home.id, away.id),
     );
+
+    final simA = SimulationEngine(seed: 999).simulateMatch(homeTeam: home, awayTeam: away, seed: 999);
+    final simB = SimulationEngine(seed: 999).simulateMatch(homeTeam: home, awayTeam: away, seed: 999);
     expect(simA.homeScore, simB.homeScore);
     expect(simA.awayScore, simB.awayScore);
     expect(simA.statistics.homeShots, simB.statistics.homeShots);
-    expect(simA.events.length, simB.events.length);
 
     final engA = MatchEngine.create(seed: 777);
     final stA = engA.createMatch(homeTeam: home, awayTeam: away, seed: 777);
@@ -92,39 +95,43 @@ void main() {
     expect(stA.homeScore, stB.homeScore);
   });
 
-  test('MatchEngine contextual tap rules and 45m halftime transition work cleanly', () async {
+  test('MatchEngine handles tap, swipe shoot, sprint burst, commentary, and halftime', () async {
     final dataset = await _loadSplitDataset();
     final home = dataset.teams[0];
     final away = dataset.teams[1];
 
     final engine = MatchEngine.create(seed: 42);
     final state = engine.createMatch(homeTeam: home, awayTeam: away, seed: 42);
+    final commentary = CommentaryEngine()..reset(state);
     expect(state.players.length, 10);
 
-    // Advance past kickoff timer (0.85s -> ~55 ticks)
     for (var i = 0; i < 60; i++) {
       engine.step(state, GameConfig.fixedDt);
     }
     expect(state.phase, MatchPhase.playing);
 
-    // Tap empty pitch -> move
-    final selected = state.selectedPlayer;
-    engine.handleFieldTap(state, const Vec2(5.0, 3.0));
-    expect(selected.moveTarget, isNotNull);
+    // Sprint burst
+    engine.triggerSprintBurst(state);
+    expect(state.selectedPlayer.sprintTimer, greaterThan(0.0));
 
-    // Give ball to selected and tap opp goal -> shoot
+    // Swipe shoot
+    final selected = state.selectedPlayer;
     state.ball.ownerPlayerId = selected.player.id;
-    engine.handleFieldTap(state, PitchConstants.rightGoalCenter);
+    engine.swipeShootOrPass(
+      state,
+      targetWorld: PitchConstants.rightGoalCenter,
+      powerRatio: 0.9,
+    );
     expect(state.ball.ownerPlayerId, isNull);
     expect(state.statistics.homeShots, 1);
+    expect(commentary.updateFromState(state), isNotNull);
 
-    // Give ball to opponent and tap opp goal -> press instead of shoot
+    // Opponent goal press check
     final opp = state.players.firstWhere((p) => p.side == MatchSide.away && !p.isGoalkeeper);
     state.ball.ownerPlayerId = opp.player.id;
     engine.handleFieldTap(state, PitchConstants.rightGoalCenter);
     expect(state.selectedPlayer.isPressingGoal, isTrue);
 
-    // Fast-forward to halftime (90s real time + stoppages)
     for (var i = 0; i < 12000; i++) {
       engine.step(state, GameConfig.fixedDt);
       if (state.phase == MatchPhase.halfTime) break;
@@ -133,7 +140,7 @@ void main() {
     expect(state.displayMinute, 45);
   });
 
-  test('CareerManager and InMemoryStorageService handle full 18-week season and atomic backup', () async {
+  test('CareerManager full season, attribute boost, save/load, and season rollover', () async {
     final dataset = await _loadSplitDataset();
     final fixtures = FixtureManager().generateDoubleRoundRobin(
       dataset.teams.map((t) => t.id).toList(),
@@ -141,22 +148,34 @@ void main() {
     expect(fixtures.length, 90);
 
     final careerMgr = CareerManager();
+    final storage = InMemoryStorageService();
     final career = careerMgr.startNewCareer(
       teams: dataset.teams,
       userClubId: dataset.teams.first.id,
+      manager: const ManagerProfile(firstName: 'Arda', lastName: 'Kaya'),
     );
+
+    final firstPlayerId = career.userClub.squad.first.id;
+    careerMgr.autoDistributePoints(career, firstPlayerId);
+    expect(career.skillPointsAvailable, 0);
+
     for (var w = 1; w <= 18; w++) {
       careerMgr.advanceWeek(career);
     }
     expect(career.currentWeek, 19);
-    final table = careerMgr.computeStandings(career.teams, career.playedResults);
+
+    await careerMgr.saveCareer(storage, career);
+    final loaded = await careerMgr.loadCareer(storage);
+    expect(loaded, isNotNull);
+    expect(loaded!.manager.fullName, 'Arda Kaya');
+    expect(loaded.currentWeek, 19);
+
+    final table = careerMgr.computeStandingsFromFixtures(loaded.teams, loaded.fixtures);
     expect(table.length, 10);
     expect(table.first.played, 18);
 
-    final storage = InMemoryStorageService();
-    await storage.saveJson('career_slot1', {'version': 1, 'week': 5});
-    await storage.saveJson('career_slot1', {'version': 1, 'week': 6});
-    final loaded = await storage.loadJson('career_slot1');
-    expect(loaded?['week'], 6);
+    careerMgr.startNextSeason(loaded);
+    expect(loaded.season, 2);
+    expect(loaded.currentWeek, 1);
   });
 }

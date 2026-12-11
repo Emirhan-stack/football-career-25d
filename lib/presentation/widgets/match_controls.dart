@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_theme.dart';
 import '../../domain/models/match.dart';
 
-/// Compact bottom HUD showing selected player, stamina bar, and optional quick actions.
+/// Compact bottom HUD showing selected player, stamina, sprint & swipe hints,
+/// and quick Pass/Shoot/Replay pills.
 class MatchControls extends StatelessWidget {
   final MatchState state;
   final bool isPlayingReplay;
   final VoidCallback onQuickPass;
   final VoidCallback onQuickShoot;
+  final VoidCallback onSprint;
   final VoidCallback onReplayGoal;
 
   const MatchControls({
@@ -16,6 +19,7 @@ class MatchControls extends StatelessWidget {
     required this.isPlayingReplay,
     required this.onQuickPass,
     required this.onQuickShoot,
+    required this.onSprint,
     required this.onReplayGoal,
   });
 
@@ -25,21 +29,22 @@ class MatchControls extends StatelessWidget {
     final owner = state.ballOwner;
     final homeHasBall = owner?.side == MatchSide.home;
     final staminaRatio = (selected.staminaPoints / 100.0).clamp(0.0, 1.0);
+    final isSprinting = selected.sprintTimer > 0.0;
 
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
               decoration: BoxDecoration(
-                color: const Color(0xC80E1722),
+                color: const Color(0xD60B0E14),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.white24),
+                border: Border.all(color: AppTheme.gold.withAlpha(110)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -52,8 +57,8 @@ class MatchControls extends StatelessWidget {
                         '#${selected.player.jerseyNumber} ${selected.player.name}',
                         style: const TextStyle(
                           color: Colors.white,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -65,22 +70,24 @@ class MatchControls extends StatelessWidget {
                           child: LinearProgressIndicator(
                             value: staminaRatio,
                             backgroundColor: Colors.white24,
-                            color: staminaRatio > 0.35
-                                ? const Color(0xFF69F0AE)
-                                : Colors.orangeAccent,
+                            color: isSprinting
+                                ? AppTheme.cyanAccent
+                                : (staminaRatio > 0.35
+                                    ? AppTheme.neonLime
+                                    : Colors.orangeAccent),
                           ),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 3),
+                  const SizedBox(height: 2),
                   Text(
                     homeHasBall
-                        ? 'Pas: Arkadaşa dokun • Şut: Kaleye dokun'
-                        : 'Hareket: Sahaya dokun • Baskı: Rakip/Kaleye dokun',
+                        ? 'Dokun veya Sürükle-Bırak: Nişanlı Şut/Pas'
+                        : 'Dokun: Hareket • Çift Dokun: Depar',
                     style: const TextStyle(
-                      color: Colors.white70,
-                      fontSize: 10.5,
+                      color: AppTheme.textMuted,
+                      fontSize: 10,
                     ),
                   ),
                 ],
@@ -94,8 +101,21 @@ class MatchControls extends StatelessWidget {
                     padding: const EdgeInsets.only(right: 8),
                     child: _ActionPill(
                       label: 'TEKRAR',
-                      color: const Color(0xFF6A1B9A),
+                      color: AppTheme.gold,
+                      textColor: Colors.black,
                       onTap: onReplayGoal,
+                    ),
+                  ),
+                if (!isPlayingReplay)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: _ActionPill(
+                      label: isSprinting ? 'DEPAR!' : 'DEPAR',
+                      color: isSprinting
+                          ? AppTheme.cyanAccent
+                          : const Color(0xFF1F2A3A),
+                      textColor: isSprinting ? Colors.black : Colors.white,
+                      onTap: onSprint,
                     ),
                   ),
                 if (homeHasBall && !isPlayingReplay) ...[
@@ -107,7 +127,8 @@ class MatchControls extends StatelessWidget {
                   const SizedBox(width: 8),
                   _ActionPill(
                     label: 'ŞUT',
-                    color: const Color(0xFFD84315),
+                    color: AppTheme.neonLime,
+                    textColor: Colors.black,
                     onTap: onQuickShoot,
                   ),
                 ],
@@ -123,31 +144,33 @@ class MatchControls extends StatelessWidget {
 class _ActionPill extends StatelessWidget {
   final String label;
   final Color color;
+  final Color textColor;
   final VoidCallback onTap;
 
   const _ActionPill({
     required this.label,
     required this.color,
+    this.textColor = Colors.white,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: color.withAlpha(230),
-      borderRadius: BorderRadius.circular(20),
+      color: color.withAlpha(235),
+      borderRadius: BorderRadius.circular(18),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(18),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           child: Text(
             label,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 12.5,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.5,
+            style: TextStyle(
+              color: textColor,
+              fontSize: 12,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 0.4,
             ),
           ),
         ),

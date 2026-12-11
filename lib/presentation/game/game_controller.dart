@@ -1,21 +1,28 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:flutter/widgets.dart' show Offset, Size;
 
+import '../../core/audio/sound_service.dart';
 import '../../core/config/game_config.dart';
-import '../../core/math/vec3.dart';
+import '../../core/math/iso.dart';
+import '../../core/math/vec2.dart';
+import '../../domain/engines/commentary_engine.dart';
 import '../../domain/engines/match_engine.dart';
 import '../../domain/models/match.dart';
 import '../../domain/models/team.dart';
 import 'camera.dart';
 
-/// Connects the 60Hz deterministic [MatchEngine] to Flutter's [Ticker] using
-/// fixed-step accumulator + snapshot interpolation + 4s slow-motion goal replay.
+/// Connects the 60Hz deterministic [MatchEngine] to Flutter's [Ticker],
+/// audio effects, live Turkish spiker commentary, swipe-aiming, and 4s replay.
 class GameController extends ChangeNotifier {
   final MatchEngine _engine;
   final MatchState state;
   final Camera camera;
+  final SoundService sound;
+  final CommentaryEngine commentary = CommentaryEngine();
 
   Ticker? _ticker;
   Duration _lastTick = Duration.zero;
@@ -29,20 +36,32 @@ class GameController extends ChangeNotifier {
   bool showDebugAi = false;
   bool hapticsEnabled = true;
 
-  // Goal replay state (Section 6.6)
+  // Goal replay state
   bool isPlayingReplay = false;
   double _replayCursor = 0.0;
   int _lastGoals = 0;
   int _lastSaves = 0;
+  int _lastShots = 0;
+  int _lastPasses = 0;
+  int _lastPostHits = 0;
+  MatchPhase _lastPhase = MatchPhase.kickoff;
+
+  // Swipe-to-shoot aiming state
+  Vec2? aimStartWorld;
+  Vec2? aimTargetWorld;
+  double aimPowerRatio = 0.75;
 
   GameController({
     required Team homeTeam,
     required Team awayTeam,
     int seed = 1337,
     DifficultyLevel difficulty = DifficultyLevel.normal,
+    CameraPerspectiveMode cameraMode = CameraPerspectiveMode.broadcast,
+    SoundService? soundService,
     MatchEngine? engine,
   })  : _engine = engine ?? MatchEngine.create(seed: seed),
-        camera = Camera(),
+        camera = Camera(mode: cameraMode),
+        sound = soundService ?? AudioPlayersSoundService(),
         state = (engine ?? MatchEngine.create(seed: seed)).createMatch(
           homeTeam: homeTeam,
           awayTeam: awayTeam,
@@ -52,9 +71,17 @@ class GameController extends ChangeNotifier {
     final initial = state.captureSnapshot();
     _prevSnapshot = initial;
     _currSnapshot = initial;
+    commentary.reset(state);
   }
 
-  /// Returns interpolated snapshot for the current display frame (30/60/120 Hz).
+  String get spikerLine => commentary.currentLine;
+
+  int get ballSpeedKmh {
+    final v = displaySnapshot.ballVelocity;
+    final speedMs = math.sqrt(v.x * v.x + v.y * v.y);
+    return (speedMs * 3.6).round().clamp(0, 130);
+  }
+
   MatchSnapshot get displaySnapshot {
     if (isPlayingReplay && state.replayBuffer.isNotEmpty) {
       final idx = _replayCursor.floor().clamp(0, state.replayBuffer.length - 1);
@@ -83,7 +110,6 @@ class GameController extends ChangeNotifier {
 
     final clampedDelta = frameDelta.clamp(0.0, 0.1);
 
-    // Slow-motion goal replay playback (0.55x over buffered 30Hz snapshots)
     if (isPlayingReplay) {
       _replayCursor += clampedDelta * 30.0 * 0.55;
       if (_replayCursor >= state.replayBuffer.length - 1) {
@@ -103,7 +129,7 @@ class GameController extends ChangeNotifier {
       _engine.step(state, GameConfig.fixedDt);
       _currSnapshot = state.captureSnapshot();
       _accumulator -= GameConfig.fixedDt;
-      _checkHapticsAndReplayTrigger();
+      _processEventsAndAudio();
     }
 
     _interpolationAlpha = (_accumulator / GameConfig.fixedDt).clamp(0.0, 1.0);
@@ -117,21 +143,54 @@ class GameController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void _checkHapticsAndReplayTrigger() {
+  void _processEventsAndAudio() {
+    commentary.updateFromState(state);
+
+    if (_lastPhase != state.phase) {
+      if (state.phase == MatchPhase.playing && _lastPhase == MatchPhase.kickoff) {
+        sound.play(SoundEffect.whistle);
+      } else if (state.phase == MatchPhase.halfTime || state.phase == MatchPhase.fullTime) {
+        sound.play(SoundEffect.whistle);
+      }
+      _lastPhase = state.phase;
+    }
+
     final goals = state.homeScore + state.awayScore;
     final saves = state.statistics.homeSaves + state.statistics.awaySaves;
+    final shots = state.statistics.homeShots + state.statistics.awayShots;
+    final passes = state.statistics.homePasses + state.statistics.awayPasses;
 
     if (goals > _lastGoals) {
       _lastGoals = goals;
-      if (hapticsEnabled) {
-        HapticFeedback.heavyImpact();
-      }
+      sound.play(SoundEffect.goalRoar);
+      if (hapticsEnabled) HapticFeedback.heavyImpact();
+    } else if (state.postHitCount > _lastPostHits) {
+      _lastPostHits = state.postHitCount;
+      sound.play(SoundEffect.postHit);
+      if (hapticsEnabled) HapticFeedback.mediumImpact();
     } else if (saves > _lastSaves) {
       _lastSaves = saves;
-      if (hapticsEnabled) {
-        HapticFeedback.lightImpact();
-      }
+      sound.play(SoundEffect.save);
+      if (hapticsEnabled) HapticFeedback.lightImpact();
+    } else if (shots > _lastShots) {
+      _lastShots = shots;
+      sound.play(SoundEffect.kickShot);
+    } else if (passes > _lastPasses) {
+      _lastPasses = passes;
+      sound.play(SoundEffect.kickPass);
     }
+  }
+
+  void toggleCameraMode() {
+    camera.mode = camera.mode == CameraPerspectiveMode.broadcast
+        ? CameraPerspectiveMode.isometric30
+        : CameraPerspectiveMode.broadcast;
+    notifyListeners();
+  }
+
+  void toggleSound() {
+    sound.enabled = !sound.enabled;
+    notifyListeners();
   }
 
   void triggerLastGoalReplay() {
@@ -156,13 +215,9 @@ class GameController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void toggleHaptics() {
-    hapticsEnabled = !hapticsEnabled;
-    notifyListeners();
-  }
-
   void resumeSecondHalf() {
     _engine.resumeSecondHalf(state);
+    sound.play(SoundEffect.whistle);
     notifyListeners();
   }
 
@@ -175,6 +230,49 @@ class GameController extends ChangeNotifier {
     final iso = camera.projectionFor(viewportSize);
     final worldPos = iso.screenToGround(localPosition);
     _engine.handleFieldTap(state, worldPos);
+    notifyListeners();
+  }
+
+  void handleDoubleTap() {
+    if (isPaused || isPlayingReplay) return;
+    _engine.triggerSprintBurst(state);
+    notifyListeners();
+  }
+
+  void beginAim(Offset localPosition, Size viewportSize) {
+    if (isPaused || isPlayingReplay) return;
+    final owner = state.ballOwner;
+    if (owner == null || owner.side != MatchSide.home) return;
+    final iso = camera.projectionFor(viewportSize);
+    aimStartWorld = owner.position;
+    aimTargetWorld = iso.screenToGround(localPosition);
+    aimPowerRatio = 0.65;
+    notifyListeners();
+  }
+
+  void updateAim(Offset localPosition, Size viewportSize) {
+    if (aimStartWorld == null) return;
+    final iso = camera.projectionFor(viewportSize);
+    aimTargetWorld = iso.screenToGround(localPosition);
+    final dist = aimStartWorld!.distanceTo(aimTargetWorld!);
+    aimPowerRatio = (dist / 16.0).clamp(0.45, 1.0);
+    notifyListeners();
+  }
+
+  void endAim() {
+    final target = aimTargetWorld;
+    final power = aimPowerRatio;
+    aimStartWorld = null;
+    aimTargetWorld = null;
+    if (target != null && !isPaused && !isPlayingReplay) {
+      _engine.swipeShootOrPass(state, targetWorld: target, powerRatio: power);
+    }
+    notifyListeners();
+  }
+
+  void cancelAim() {
+    aimStartWorld = null;
+    aimTargetWorld = null;
     notifyListeners();
   }
 
@@ -192,12 +290,10 @@ class GameController extends ChangeNotifier {
 
   MatchResult buildResult() => _engine.toResult(state);
 
-  /// Kept unused helper to ensure Vec3 stays referenced cleanly if needed.
-  Vec3 get ballPos => state.ball.position;
-
   @override
   void dispose() {
     _ticker?.dispose();
+    sound.dispose();
     super.dispose();
   }
 }

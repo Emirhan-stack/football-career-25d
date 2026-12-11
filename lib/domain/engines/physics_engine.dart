@@ -43,6 +43,7 @@ class PhysicsEngine {
       p.kickCooldown = math.max(0.0, p.kickCooldown - dt);
       p.stumbleTimer = math.max(0.0, p.stumbleTimer - dt);
       p.poseTimer = math.max(0.0, p.poseTimer - dt);
+      p.sprintTimer = math.max(0.0, p.sprintTimer - dt);
 
       if (p.stumbleTimer > 0.0) {
         p.pose = PlayerActionPose.stumble;
@@ -61,7 +62,8 @@ class PhysicsEngine {
       // Up to 25% drop when stamina approaches 0
       final fatigueMult = 0.75 + 0.25 * fatigueRatio;
       final dribbleMult = hasBall ? (0.80 + p.player.dribbling / 500.0) : 1.0;
-      final effectiveVMax = baseVMax * fatigueMult * dribbleMult;
+      final sprintBoost = p.sprintTimer > 0.0 ? 1.18 : 1.0;
+      final effectiveVMax = baseVMax * fatigueMult * dribbleMult * sprintBoost;
 
       if (target != null) {
         final toTarget = target - p.position;
@@ -243,7 +245,7 @@ class PhysicsEngine {
     ball.velocity = Vec3(vx, vy, vz);
     ball.spinPhase += Vec2(vx, vy).length * dt * 2.8;
 
-    _resolveGoalpostCollisions(ball);
+    _resolveGoalpostCollisions(state, ball);
 
     final outcome = _checkGoalOrBoundaries(state);
     if (outcome == BoundaryOutcome.none) {
@@ -252,7 +254,7 @@ class PhysicsEngine {
     return outcome;
   }
 
-  void _resolveGoalpostCollisions(BallState ball) {
+  void _resolveGoalpostCollisions(MatchState state, BallState ball) {
     const posts = [
       Vec2(PitchConstants.minX, PitchConstants.goalMinY),
       Vec2(PitchConstants.minX, PitchConstants.goalMaxY),
@@ -278,6 +280,8 @@ class PhysicsEngine {
         }
         ball.position = Vec3(corrected.x, corrected.y, ball.position.z);
         ball.velocity = Vec3(reflected.x, reflected.y, ball.velocity.z * 0.7);
+        state.postHitCount += 1;
+        state.cameraShakeTimer = math.max(state.cameraShakeTimer, 0.22);
       }
     }
   }
@@ -498,8 +502,9 @@ class PhysicsEngine {
   void shootBall(
     MatchState state,
     MatchPlayerState shooter,
-    Vec2 targetPoint,
-  ) {
+    Vec2 targetPoint, {
+    double powerFactor = 0.82,
+  }) {
     final toGoal = targetPoint - shooter.position;
     final dist = math.max(1.0, toGoal.length);
     final baseDir = toGoal / dist;
@@ -509,9 +514,10 @@ class PhysicsEngine {
     final dir = _rotateVec2(baseDir, angleRad);
 
     final quality = (shooter.player.shooting * 0.70 + shooter.player.physical * 0.30) / 100.0;
-    final speed = (14.0 + quality * 9.5 + (1.0 - (dist / 35.0).clamp(0.0, 1.0)) * 2.5)
+    final clampedPower = powerFactor.clamp(0.40, 1.0);
+    final speed = (14.0 + quality * 9.5 * clampedPower + (1.0 - (dist / 35.0).clamp(0.0, 1.0)) * 2.5)
         .clamp(14.0, 26.0);
-    final vz = 1.6 + _rng.range(0.0, 1.8);
+    final vz = 1.4 + clampedPower * 1.6 + _rng.range(0.0, 0.8);
 
     state.ball.ownerPlayerId = null;
     state.ball.lastTouchSide = shooter.side;

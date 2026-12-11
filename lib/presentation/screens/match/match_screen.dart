@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/constants/pitch_constants.dart';
+import '../../../core/math/iso.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../domain/models/match.dart';
 import '../../../domain/models/team.dart';
 import '../../game/ball_renderer.dart';
@@ -11,11 +13,13 @@ import '../../game/player_renderer.dart';
 import '../../widgets/match_controls.dart';
 import '../../widgets/match_scoreboard.dart';
 
-/// Playable 5v5 2.5D isometric match screen driven by 60Hz [GameController].
+/// Playable 5v5 2.5D match screen supporting Broadcast & Isometric cameras,
+/// contextual tap, swipe-to-shoot aiming, double-tap sprint, sound & Turkish spiker.
 class MatchScreen extends StatefulWidget {
   final Team homeTeam;
   final Team awayTeam;
   final DifficultyLevel difficulty;
+  final CameraPerspectiveMode initialCameraMode;
   final int seed;
 
   const MatchScreen({
@@ -23,6 +27,7 @@ class MatchScreen extends StatefulWidget {
     required this.homeTeam,
     required this.awayTeam,
     this.difficulty = DifficultyLevel.normal,
+    this.initialCameraMode = CameraPerspectiveMode.broadcast,
     this.seed = 1337,
   });
 
@@ -47,6 +52,7 @@ class _MatchScreenState extends State<MatchScreen>
       homeTeam: widget.homeTeam,
       awayTeam: widget.awayTeam,
       difficulty: widget.difficulty,
+      cameraMode: widget.initialCameraMode,
       seed: widget.seed,
     );
     _controller.addListener(_onStateChanged);
@@ -82,13 +88,17 @@ class _MatchScreenState extends State<MatchScreen>
       barrierDismissible: false,
       builder: (ctx) {
         return AlertDialog(
-          backgroundColor: const Color(0xFF132030),
+          backgroundColor: AppTheme.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: const BorderSide(color: AppTheme.gold),
+          ),
           title: Text(
             'Maç Sonu: ${result.homeTeam.shortName} ${result.homeScore} - ${result.awayScore} ${result.awayTeam.shortName}',
-            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
+            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900),
           ),
           content: SizedBox(
-            width: 350,
+            width: 360,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -109,7 +119,7 @@ class _MatchScreenState extends State<MatchScreen>
                 if (goalEvents.isNotEmpty) ...[
                   const Divider(color: Colors.white24, height: 18),
                   ConstrainedBox(
-                    constraints: const BoxConstraints(maxHeight: 120),
+                    constraints: const BoxConstraints(maxHeight: 110),
                     child: ListView.builder(
                       shrinkWrap: true,
                       itemCount: goalEvents.length,
@@ -127,12 +137,16 @@ class _MatchScreenState extends State<MatchScreen>
             ),
           ),
           actions: [
-            TextButton(
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: AppTheme.neonLime,
+                foregroundColor: Colors.black,
+              ),
               onPressed: () {
                 Navigator.of(ctx).pop();
                 Navigator.of(context).pop(result);
               },
-              child: const Text('Tamam'),
+              child: const Text('Devam Et', style: TextStyle(fontWeight: FontWeight.w800)),
             ),
           ],
         );
@@ -147,7 +161,7 @@ class _MatchScreenState extends State<MatchScreen>
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(homeVal, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
-          Text(label, style: const TextStyle(color: Colors.white70, fontSize: 12.5)),
+          Text(label, style: const TextStyle(color: AppTheme.textMuted, fontSize: 12.5)),
           Text(awayVal, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
         ],
       ),
@@ -159,7 +173,7 @@ class _MatchScreenState extends State<MatchScreen>
     final state = _controller.state;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0A121D),
+      backgroundColor: AppTheme.bgDark,
       body: LayoutBuilder(
         builder: (context, constraints) {
           final viewportSize = Size(constraints.maxWidth, constraints.maxHeight);
@@ -171,6 +185,15 @@ class _MatchScreenState extends State<MatchScreen>
                   onTapDown: (details) {
                     _controller.handleScreenTap(details.localPosition, viewportSize);
                   },
+                  onDoubleTap: _controller.handleDoubleTap,
+                  onPanStart: (details) {
+                    _controller.beginAim(details.localPosition, viewportSize);
+                  },
+                  onPanUpdate: (details) {
+                    _controller.updateAim(details.localPosition, viewportSize);
+                  },
+                  onPanEnd: (_) => _controller.endAim(),
+                  onPanCancel: _controller.cancelAim,
                   child: CustomPaint(
                     size: viewportSize,
                     painter: _MatchCanvasPainter(
@@ -190,11 +213,17 @@ class _MatchScreenState extends State<MatchScreen>
                 child: RepaintBoundary(
                   child: MatchScoreboard(
                     state: state,
+                    ballSpeedKmh: _controller.ballSpeedKmh,
+                    spikerLine: _controller.spikerLine,
+                    cameraMode: _controller.camera.mode,
+                    soundEnabled: _controller.sound.enabled,
                     isPaused: _controller.isPaused,
                     showDebugAi: _controller.showDebugAi,
                     isPlayingReplay: _controller.isPlayingReplay,
                     onTogglePause: _controller.togglePause,
                     onToggleDebugAi: _controller.toggleDebugAi,
+                    onToggleCamera: _controller.toggleCameraMode,
+                    onToggleSound: _controller.toggleSound,
                     onExit: () => Navigator.of(context).pop(),
                   ),
                 ),
@@ -208,15 +237,15 @@ class _MatchScreenState extends State<MatchScreen>
                             vertical: 18,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xE60D1724),
+                            color: const Color(0xE60B0E14),
                             borderRadius: BorderRadius.circular(18),
-                            border: Border.all(color: Colors.amberAccent, width: 1.5),
+                            border: Border.all(color: AppTheme.gold, width: 1.5),
                           ),
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               const Text(
-                                'DEVRE ARASI (45\')',
+                                "DEVRE ARASI (45')",
                                 style: TextStyle(
                                   color: Colors.white,
                                   fontSize: 20,
@@ -225,8 +254,15 @@ class _MatchScreenState extends State<MatchScreen>
                               ),
                               const SizedBox(height: 12),
                               FilledButton(
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: AppTheme.neonLime,
+                                  foregroundColor: Colors.black,
+                                ),
                                 onPressed: _controller.resumeSecondHalf,
-                                child: const Text('2. Yarıyı Başlat'),
+                                child: const Text(
+                                  '2. Yarıyı Başlat',
+                                  style: TextStyle(fontWeight: FontWeight.w800),
+                                ),
                               ),
                             ],
                           ),
@@ -238,10 +274,10 @@ class _MatchScreenState extends State<MatchScreen>
                               vertical: 12,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xCC0D1724),
+                              color: const Color(0xD90B0E14),
                               borderRadius: BorderRadius.circular(16),
                               border: Border.all(
-                                color: Colors.amberAccent,
+                                color: AppTheme.gold,
                                 width: 1.5,
                               ),
                             ),
@@ -267,18 +303,19 @@ class _MatchScreenState extends State<MatchScreen>
                     isPlayingReplay: _controller.isPlayingReplay,
                     onQuickPass: _controller.quickPass,
                     onQuickShoot: _controller.quickShoot,
+                    onSprint: _controller.handleDoubleTap,
                     onReplayGoal: _controller.triggerLastGoalReplay,
                   ),
                 ),
               ),
               if (viewportSize.height > viewportSize.width && !_rotateHintDismissed)
                 Positioned(
-                  top: 62,
+                  top: 84,
                   left: 16,
                   right: 16,
                   child: Center(
                     child: Material(
-                      color: const Color(0xE0132030),
+                      color: const Color(0xE0141923),
                       borderRadius: BorderRadius.circular(20),
                       child: InkWell(
                         onTap: () => setState(() => _rotateHintDismissed = true),
@@ -287,7 +324,7 @@ class _MatchScreenState extends State<MatchScreen>
                           padding: EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                           child: Text(
                             '📱 Yatay oynamak için telefonu yan çevirin (kapatmak için dokun)',
-                            style: TextStyle(color: Colors.amberAccent, fontSize: 11.5),
+                            style: TextStyle(color: AppTheme.goldBright, fontSize: 11.5),
                           ),
                         ),
                       ),
@@ -330,24 +367,40 @@ class _MatchCanvasPainter extends CustomPainter {
     final snap = controller.displaySnapshot;
     final iso = controller.camera.projectionFor(size);
 
-    // 1. Stadium backdrop, grass stripes, and futsal lines
-    pitchRenderer.paintTurfAndLines(canvas, size, iso);
+    // 1. Stadium tribunes, animated crowd, LED boards, turf & lines
+    pitchRenderer.paintTurfAndLines(
+      canvas,
+      size,
+      iso,
+      homeTeam: state.homeTeam,
+      awayTeam: state.awayTeam,
+      animClock: state.tickCount / 60.0,
+    );
 
-    // 2. Immediate tap feedback rings on ground
+    // 2. Tap feedback rings & active swipe-to-shoot aim line
     effectsRenderer.paintTapFeedbacks(canvas, iso, state.tapFeedbacks);
+    if (controller.aimStartWorld != null && controller.aimTargetWorld != null) {
+      effectsRenderer.paintAimPreview(
+        canvas,
+        iso,
+        originWorld: controller.aimStartWorld!,
+        targetWorld: controller.aimTargetWorld!,
+        powerRatio: controller.aimPowerRatio,
+      );
+    }
 
-    // 3. Depth-sorted 2.5D entities (left goal, right goal, 10 players, ball)
+    // 3. Depth-sorted 2.5D entities using iso.depthKey(x, y)
     final items = <_IsoRenderItem>[
       _IsoRenderItem(
-        PitchConstants.minX,
+        iso.depthKey(PitchConstants.minX, 0.0),
         (c) => pitchRenderer.paintGoal(c, iso, isLeftGoal: true),
       ),
       _IsoRenderItem(
-        PitchConstants.maxX,
+        iso.depthKey(PitchConstants.maxX, 0.0),
         (c) => pitchRenderer.paintGoal(c, iso, isLeftGoal: false),
       ),
       _IsoRenderItem(
-        snap.ballPosition.x + snap.ballPosition.y + 0.04,
+        iso.depthKey(snap.ballPosition.x, snap.ballPosition.y) + 0.04,
         (c) => ballRenderer.paintBall(
           c,
           iso,
@@ -367,7 +420,7 @@ class _MatchCanvasPainter extends CustomPainter {
 
       items.add(
         _IsoRenderItem(
-          pSnap.position.x + pSnap.position.y,
+          iso.depthKey(pSnap.position.x, pSnap.position.y),
           (c) => playerRenderer.paintPlayer(
             c,
             iso,

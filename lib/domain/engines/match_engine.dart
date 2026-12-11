@@ -434,6 +434,45 @@ class MatchEngine {
     _controls.resolveFieldTap(state, worldPos);
   }
 
+  /// Swipe-to-shoot / drag-aim command from UI.
+  void swipeShootOrPass(
+    MatchState state, {
+    required Vec2 targetWorld,
+    required double powerRatio,
+  }) {
+    final owner = state.ballOwner;
+    if (owner == null || owner.side != MatchSide.home) return;
+
+    // If aimed near a teammate, pass smoothly; otherwise shoot toward aimed target
+    for (final mate in state.players) {
+      if (mate.side == MatchSide.home &&
+          mate.player.id != owner.player.id &&
+          mate.position.distanceTo(targetWorld) <= 2.0) {
+        _physics.passBall(state, owner, mate);
+        state.tapFeedbacks.add(
+          TapFeedback(worldPos: mate.position, kind: TapFeedbackKind.passHighlight),
+        );
+        if (!mate.isGoalkeeper) {
+          state.selectedHomePlayerId = mate.player.id;
+        }
+        return;
+      }
+    }
+
+    _physics.shootBall(state, owner, targetWorld, powerFactor: powerRatio);
+    state.tapFeedbacks.add(
+      TapFeedback(worldPos: targetWorld, kind: TapFeedbackKind.goalFlash),
+    );
+  }
+
+  /// Triggers a 1.2s sprint burst on the selected home player.
+  void triggerSprintBurst(MatchState state) {
+    final p = state.selectedPlayer;
+    if (p.staminaPoints > 18.0) {
+      p.sprintTimer = 1.2;
+    }
+  }
+
   void quickPass(MatchState state) {
     final owner = state.ballOwner;
     if (owner == null || owner.side != MatchSide.home) return;

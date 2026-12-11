@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../../career/career_manager.dart';
+import '../../../core/math/iso.dart';
 import '../../../core/math/rng.dart';
+import '../../../core/storage/storage_service.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/utilities/color_utils.dart';
 import '../../../data/repositories/club_repository.dart';
 import '../../../domain/engines/simulation_engine.dart';
@@ -9,11 +13,17 @@ import '../../../domain/models/team.dart';
 import '../career/career_hub_screen.dart';
 import '../match/match_screen.dart';
 
-/// Entry screen allowing immediate 5v5 playable match, match simulation, or full career mode.
+/// Dark-Gold landscape entry menu supporting Continue Career, Create Character,
+/// Quick 5v5 Match, Match Simulator, Camera & Difficulty settings.
 class MainMenuScreen extends StatefulWidget {
   final ClubRepository repository;
+  final StorageService storage;
 
-  const MainMenuScreen({super.key, required this.repository});
+  const MainMenuScreen({
+    super.key,
+    required this.repository,
+    required this.storage,
+  });
 
   @override
   State<MainMenuScreen> createState() => _MainMenuScreenState();
@@ -21,27 +31,33 @@ class MainMenuScreen extends StatefulWidget {
 
 class _MainMenuScreenState extends State<MainMenuScreen> {
   final SimulationEngine _simulator = SimulationEngine(seed: 2026);
+  final CareerManager _careerManager = CareerManager();
+
   List<Team> _teams = const [];
   Team? _homeTeam;
   Team? _awayTeam;
+  CareerState? _savedCareer;
   DifficultyLevel _difficulty = DifficultyLevel.normal;
+  CameraPerspectiveMode _cameraMode = CameraPerspectiveMode.broadcast;
   String? _error;
   bool _loading = true;
 
   @override
   void initState() {
     super.initState();
-    _loadClubs();
+    _loadInitialData();
   }
 
-  Future<void> _loadClubs() async {
+  Future<void> _loadInitialData() async {
     try {
       final dataset = await widget.repository.loadDataset();
+      final saved = await _careerManager.loadCareer(widget.storage);
       if (!mounted) return;
       setState(() {
         _teams = dataset.teams;
         _homeTeam = _teams.isNotEmpty ? _teams[0] : null;
         _awayTeam = _teams.length > 1 ? _teams[1] : _homeTeam;
+        _savedCareer = saved;
         _loading = false;
       });
     } catch (e) {
@@ -51,6 +67,12 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
         _loading = false;
       });
     }
+  }
+
+  Future<void> _refreshSavedCareer() async {
+    final saved = await _careerManager.loadCareer(widget.storage);
+    if (!mounted) return;
+    setState(() => _savedCareer = saved);
   }
 
   void _openMatch() {
@@ -64,6 +86,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
           homeTeam: home,
           awayTeam: away,
           difficulty: _difficulty,
+          initialCameraMode: _cameraMode,
           seed: Rng.deriveMatchSeed(2026, 1, 1, home.id, away.id),
         ),
       ),
@@ -88,7 +111,11 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF132030),
+        backgroundColor: AppTheme.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: AppTheme.gold),
+        ),
         title: Text(
           '${result.homeTeam.name} ${result.homeScore} - ${result.awayScore} ${result.awayTeam.name}',
           style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
@@ -110,13 +137,10 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
               ),
               const Divider(color: Colors.white24, height: 20),
               if (result.events.isEmpty)
-                const Text(
-                  'Golsüz beraberlik!',
-                  style: TextStyle(color: Colors.white60),
-                )
+                const Text('Golsüz beraberlik!', style: TextStyle(color: Colors.white60))
               else
                 ConstrainedBox(
-                  constraints: const BoxConstraints(maxHeight: 160),
+                  constraints: const BoxConstraints(maxHeight: 150),
                   child: ListView.builder(
                     shrinkWrap: true,
                     itemCount: result.events.length,
@@ -142,75 +166,248 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
     );
   }
 
-  void _openCareer() {
+  Future<void> _continueSavedCareer() async {
+    final saved = _savedCareer;
+    if (saved == null) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => CareerHubScreen(
+          teams: _teams,
+          selectedClub: saved.userClub,
+          storage: widget.storage,
+          existingCareer: saved,
+          difficulty: _difficulty,
+          cameraMode: _cameraMode,
+        ),
+      ),
+    );
+    await _refreshSavedCareer();
+  }
+
+  Future<void> _openCreateCareerDialog() async {
     final home = _homeTeam;
     if (home == null) return;
-    Navigator.of(context).push(
+
+    final firstCtrl = TextEditingController(text: 'Arda');
+    final lastCtrl = TextEditingController(text: 'Kaya');
+    var selectedRegion = 'Avrupa';
+    var selectedCountry = 'Türkiye';
+
+    final profile = await showDialog<ManagerProfile>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          backgroundColor: AppTheme.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: const BorderSide(color: AppTheme.gold, width: 1.4),
+          ),
+          title: const Text(
+            'KARAKTERİNİ OLUŞTUR',
+            style: TextStyle(
+              color: AppTheme.goldBright,
+              fontWeight: FontWeight.w900,
+              fontSize: 17,
+            ),
+          ),
+          content: SizedBox(
+            width: 390,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: firstCtrl,
+                          decoration: const InputDecoration(
+                            labelText: 'İsim',
+                            border: OutlineInputBorder(),
+                            isDense: true,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: TextField(
+                          controller: lastCtrl,
+                          decoration: const InputDecoration(
+                            labelText: 'Soyisim',
+                            border: OutlineInputBorder(),
+                            isDense: true,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: DropdownButtonFormField<String>(
+                          value: selectedRegion,
+                          decoration: const InputDecoration(
+                            labelText: 'Bölge',
+                            border: OutlineInputBorder(),
+                            isDense: true,
+                          ),
+                          items: const ['Avrupa', 'Güney Amerika', 'Asya']
+                              .map((r) => DropdownMenuItem(value: r, child: Text(r)))
+                              .toList(),
+                          onChanged: (v) {
+                            if (v != null) setDialogState(() => selectedRegion = v);
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: DropdownButtonFormField<String>(
+                          value: selectedCountry,
+                          decoration: const InputDecoration(
+                            labelText: 'Ülke',
+                            border: OutlineInputBorder(),
+                            isDense: true,
+                          ),
+                          items: const ['Türkiye', 'İspanya', 'İngiltere', 'İtalya', 'Almanya']
+                              .map((c) => DropdownMenuItem(value: c, child: Text(c)))
+                              .toList(),
+                          onChanged: (v) {
+                            if (v != null) setDialogState(() => selectedCountry = v);
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'Seçili Kulüp: ${home.name} (Ev Sahibi)',
+                    style: const TextStyle(color: AppTheme.textMuted, fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('İptal'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: AppTheme.neonLime,
+                foregroundColor: Colors.black,
+              ),
+              onPressed: () {
+                Navigator.of(ctx).pop(
+                  ManagerProfile(
+                    firstName: firstCtrl.text.trim().isEmpty
+                        ? 'Teknik'
+                        : firstCtrl.text.trim(),
+                    lastName: lastCtrl.text.trim().isEmpty
+                        ? 'Direktör'
+                        : lastCtrl.text.trim(),
+                    region: selectedRegion,
+                    nationality: selectedCountry,
+                  ),
+                );
+              },
+              child: const Text(
+                'Kariyeri Başlat',
+                style: TextStyle(fontWeight: FontWeight.w900),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (profile == null || !mounted) return;
+
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => CareerHubScreen(
           teams: _teams,
           selectedClub: home,
+          storage: widget.storage,
+          managerProfile: profile,
           difficulty: _difficulty,
+          cameraMode: _cameraMode,
         ),
       ),
     );
+    await _refreshSavedCareer();
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0D1724),
+      backgroundColor: AppTheme.bgDark,
       body: SafeArea(
         child: _loading
             ? const Center(child: CircularProgressIndicator())
             : _error != null
                 ? Center(
-                    child: Text(
-                      _error!,
-                      style: const TextStyle(color: Colors.redAccent),
-                    ),
+                    child: Text(_error!, style: const TextStyle(color: Colors.redAccent)),
                   )
                 : SingleChildScrollView(
-                    padding: const EdgeInsets.all(20),
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
                     child: Center(
                       child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 700),
+                        constraints: const BoxConstraints(maxWidth: 780),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            const Text(
-                              '⚽ FOOTBALL CAREER 2.5D',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 26,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: 1.0,
-                              ),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const Icon(Icons.sports_soccer, color: AppTheme.goldBright, size: 26),
+                                const SizedBox(width: 8),
+                                const Text(
+                                  'FOOTBALL CAREER 2.5D',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: 1.0,
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.gold.withAlpha(40),
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(color: AppTheme.gold),
+                                  ),
+                                  child: const Text(
+                                    'TÜRKÇE SPİKER',
+                                    style: TextStyle(
+                                      color: AppTheme.goldBright,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
-                            const SizedBox(height: 6),
-                            const Text(
-                              '60 Hz Belirlenimci 5v5 Motor • 10 Kulüp • 90 Futbolcu',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(color: Colors.white70, fontSize: 13),
-                            ),
-                            const SizedBox(height: 18),
+                            const SizedBox(height: 12),
                             Row(
                               children: [
                                 Expanded(
                                   child: _ClubSelectorCard(
-                                    label: 'Ev Sahibi',
+                                    label: 'Kulübün / Ev Sahibi',
                                     teams: _teams,
                                     selected: _homeTeam!,
                                     onChanged: (t) => setState(() => _homeTeam = t),
                                   ),
                                 ),
                                 const Padding(
-                                  padding: EdgeInsets.symmetric(horizontal: 12),
+                                  padding: EdgeInsets.symmetric(horizontal: 10),
                                   child: Text(
                                     'VS',
                                     style: TextStyle(
-                                      color: Colors.amberAccent,
+                                      color: AppTheme.goldBright,
                                       fontSize: 18,
                                       fontWeight: FontWeight.w900,
                                     ),
@@ -218,7 +415,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                                 ),
                                 Expanded(
                                   child: _ClubSelectorCard(
-                                    label: 'Deplasman',
+                                    label: 'Rakip / Deplasman',
                                     teams: _teams,
                                     selected: _awayTeam!,
                                     onChanged: (t) => setState(() => _awayTeam = t),
@@ -226,21 +423,19 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 14),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
+                            const SizedBox(height: 10),
+                            Wrap(
+                              alignment: WrapAlignment.center,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              spacing: 14,
+                              runSpacing: 8,
                               children: [
-                                const Text(
-                                  'Zorluk: ',
-                                  style: TextStyle(color: Colors.white70, fontSize: 13),
-                                ),
-                                const SizedBox(width: 8),
                                 SegmentedButton<DifficultyLevel>(
                                   segments: DifficultyLevel.values
                                       .map(
                                         (d) => ButtonSegment(
                                           value: d,
-                                          label: Text(d.labelTr, style: const TextStyle(fontSize: 12)),
+                                          label: Text(d.labelTr, style: const TextStyle(fontSize: 11.5)),
                                         ),
                                       )
                                       .toList(),
@@ -248,51 +443,81 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
                                   onSelectionChanged: (sel) =>
                                       setState(() => _difficulty = sel.first),
                                 ),
+                                SegmentedButton<CameraPerspectiveMode>(
+                                  segments: CameraPerspectiveMode.values
+                                      .map(
+                                        (c) => ButtonSegment(
+                                          value: c,
+                                          label: Text(c.labelTr, style: const TextStyle(fontSize: 11.5)),
+                                        ),
+                                      )
+                                      .toList(),
+                                  selected: {_cameraMode},
+                                  onSelectionChanged: (sel) =>
+                                      setState(() => _cameraMode = sel.first),
+                                ),
                               ],
                             ),
-                            const SizedBox(height: 20),
-                            FilledButton.icon(
-                              onPressed: _openMatch,
-                              style: FilledButton.styleFrom(
-                                backgroundColor: const Color(0xFF2E7D32),
-                                padding: const EdgeInsets.symmetric(vertical: 16),
-                              ),
-                              icon: const Icon(Icons.sports_soccer),
-                              label: const Text(
-                                '5v5 MAÇI OYNA (2.5D)',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w800,
+                            const SizedBox(height: 14),
+                            if (_savedCareer != null) ...[
+                              FilledButton.icon(
+                                onPressed: _continueSavedCareer,
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: AppTheme.gold,
+                                  foregroundColor: Colors.black,
+                                  padding: const EdgeInsets.symmetric(vertical: 13),
+                                ),
+                                icon: const Icon(Icons.play_circle_fill_rounded),
+                                label: Text(
+                                  'KARİYERE DEVAM ET (${_savedCareer!.userClub.name} • S${_savedCareer!.season} H${_savedCareer!.currentWeek})',
+                                  style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14),
                                 ),
                               ),
-                            ),
-                            const SizedBox(height: 12),
+                              const SizedBox(height: 8),
+                            ],
                             Row(
                               children: [
                                 Expanded(
-                                  child: OutlinedButton.icon(
-                                    onPressed: _simulateQuickMatch,
-                                    style: OutlinedButton.styleFrom(
-                                      foregroundColor: Colors.white,
-                                      side: const BorderSide(color: Colors.white30),
+                                  child: FilledButton.icon(
+                                    onPressed: _openMatch,
+                                    style: FilledButton.styleFrom(
+                                      backgroundColor: AppTheme.neonLime,
+                                      foregroundColor: Colors.black,
                                       padding: const EdgeInsets.symmetric(vertical: 14),
                                     ),
-                                    icon: const Icon(Icons.fast_forward_rounded),
-                                    label: const Text('Maçı Simüle Et'),
+                                    icon: const Icon(Icons.sports_soccer),
+                                    label: const Text(
+                                      '5v5 MAÇI OYNA',
+                                      style: TextStyle(fontWeight: FontWeight.w900),
+                                    ),
                                   ),
                                 ),
-                                const SizedBox(width: 12),
+                                const SizedBox(width: 10),
                                 Expanded(
                                   child: OutlinedButton.icon(
-                                    onPressed: _openCareer,
+                                    onPressed: _openCreateCareerDialog,
                                     style: OutlinedButton.styleFrom(
-                                      foregroundColor: Colors.white,
-                                      side: const BorderSide(color: Colors.white30),
+                                      foregroundColor: AppTheme.goldBright,
+                                      side: const BorderSide(color: AppTheme.gold),
                                       padding: const EdgeInsets.symmetric(vertical: 14),
                                     ),
-                                    icon: const Icon(Icons.emoji_events_outlined),
-                                    label: const Text('Kariyer Başlat'),
+                                    icon: const Icon(Icons.person_add_alt_1_rounded),
+                                    label: const Text('Yeni Kariyer Oluştur'),
                                   ),
+                                ),
+                                const SizedBox(width: 10),
+                                OutlinedButton.icon(
+                                  onPressed: _simulateQuickMatch,
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: Colors.white,
+                                    side: const BorderSide(color: Colors.white24),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                      vertical: 14,
+                                    ),
+                                  ),
+                                  icon: const Icon(Icons.fast_forward_rounded),
+                                  label: const Text('Simüle'),
                                 ),
                               ],
                             ),
@@ -325,28 +550,25 @@ class _ClubSelectorCard extends StatelessWidget {
     final strength = selected.computeStrength();
 
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: const Color(0xFF162436),
+        color: AppTheme.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: primary.withAlpha(178), width: 1.5),
+        border: Border.all(color: primary.withAlpha(200), width: 1.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            label,
-            style: const TextStyle(color: Colors.white60, fontSize: 11.5),
-          ),
-          const SizedBox(height: 6),
+          Text(label, style: const TextStyle(color: AppTheme.textMuted, fontSize: 11)),
           DropdownButton<String>(
             value: selected.id,
             isExpanded: true,
-            dropdownColor: const Color(0xFF162436),
+            isDense: true,
+            dropdownColor: AppTheme.surface,
             style: const TextStyle(
               color: Colors.white,
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
+              fontSize: 14.5,
+              fontWeight: FontWeight.w800,
             ),
             underline: const SizedBox.shrink(),
             items: teams
@@ -362,10 +584,10 @@ class _ClubSelectorCard extends StatelessWidget {
               onChanged(teams.firstWhere((t) => t.id == id));
             },
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 4),
           Text(
             'GEN ${strength.overall.round()} • HÜC ${strength.attack.round()} • SAV ${strength.defense.round()}',
-            style: const TextStyle(color: Colors.white70, fontSize: 11.5),
+            style: const TextStyle(color: Colors.white70, fontSize: 11),
           ),
         ],
       ),

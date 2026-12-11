@@ -1,24 +1,27 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
-import 'package:flutter/painting.dart' show Alignment, LinearGradient;
+import 'package:flutter/painting.dart' show Alignment, LinearGradient, TextPainter, TextSpan, TextStyle;
 
 import '../../core/constants/pitch_constants.dart';
 import '../../core/math/iso.dart';
 import '../../core/math/vec2.dart';
 import '../../core/math/vec3.dart';
+import '../../core/utilities/color_utils.dart';
+import '../../domain/models/team.dart';
 
-/// Renders the 2.5D isometric stadium atmosphere, striped futsal pitch,
-/// 6m semicircle penalty arcs, and split-layer goals for accurate depth sorting.
+/// Renders the 2.5D stadium stands, team-colored crowd, LED ad boards,
+/// striped turf, futsal markings, and 3D depth-sorted goals.
 class PitchRenderer {
   final Paint _bgPaint = Paint();
-  final Paint _apronPaint = Paint()..color = const Color(0xFF1A3127);
-  final Paint _slabFrontPaint = Paint()..color = const Color(0xFF163520);
-  final Paint _slabSidePaint = Paint()..color = const Color(0xFF102818);
-  final Paint _standPaint = Paint()..color = const Color(0xFF182636);
-  final Paint _adBoardPaint = Paint()..color = const Color(0xFF23384F);
-  final Paint _grassLight = Paint()..color = const Color(0xFF338A38);
-  final Paint _grassDark = Paint()..color = const Color(0xFF2B7830);
+  final Paint _apronPaint = Paint()..color = const Color(0xFF193226);
+  final Paint _slabFrontPaint = Paint()..color = const Color(0xFF15341F);
+  final Paint _slabSidePaint = Paint()..color = const Color(0xFF0F2617);
+  final Paint _standPaint = Paint()..color = const Color(0xFF141C28);
+  final Paint _standTierPaint = Paint()..color = const Color(0xFF1B2638);
+  final Paint _adBoardPaint = Paint()..color = const Color(0xFF101824);
+  final Paint _grassLight = Paint()..color = const Color(0xFF318D37);
+  final Paint _grassDark = Paint()..color = const Color(0xFF287A2E);
   final Paint _linePaint = Paint()
     ..color = const Color(0xEBFFFFFF)
     ..style = PaintingStyle.stroke
@@ -34,45 +37,40 @@ class PitchRenderer {
   void paintTurfAndLines(
     Canvas canvas,
     Size size,
-    IsoTransform iso,
-  ) {
-    // 1. Night stadium floodlit backdrop
+    IsoTransform iso, {
+    required Team homeTeam,
+    required Team awayTeam,
+    required double animClock,
+  }) {
+    // 1. Stadium backdrop with night floodlight gradient
     _bgPaint.shader = const LinearGradient(
       begin: Alignment.topCenter,
       end: Alignment.bottomCenter,
-      colors: [Color(0xFF0A121D), Color(0xFF142436)],
+      colors: [Color(0xFF090F18), Color(0xFF132234)],
     ).createShader(Offset.zero & size);
     canvas.drawRect(Offset.zero & size, _bgPaint);
 
-    // 2. Subtle stadium tribune bands along far sides
-    _drawGroundQuad(
-      canvas,
-      iso,
-      PitchConstants.minX - 4.5,
-      PitchConstants.minY - 4.5,
-      PitchConstants.maxX + 4.5,
-      PitchConstants.maxY + 4.5,
-      _standPaint,
-    );
+    // 2. Stadium stands & animated crowd behind far sideline
+    _drawTribuneAndCrowd(canvas, iso, homeTeam, awayTeam, animClock);
 
     // Outer turf apron
     _drawGroundQuad(
       canvas,
       iso,
       PitchConstants.minX - 2.0,
-      PitchConstants.minY - 2.0,
+      PitchConstants.minY - 1.8,
       PitchConstants.maxX + 2.0,
-      PitchConstants.maxY + 2.0,
+      PitchConstants.maxY + 1.8,
       _apronPaint,
     );
 
-    // Low perimeter advertising boards on far edges
+    // LED perimeter advertising boards
     _drawAdBoards(canvas, iso);
 
-    // 3D turf slab lip on near edges
+    // 3D turf slab lip
     _drawSlabEdge(canvas, iso);
 
-    // 3. Alternating mowed grass stripes (10 bands across 40m length)
+    // 3. Alternating mowed grass stripes
     const stripeCount = 10;
     const stripeW = PitchConstants.length / stripeCount;
     for (var i = 0; i < stripeCount; i++) {
@@ -93,38 +91,105 @@ class PitchRenderer {
     _drawCornerFlags(canvas, iso);
   }
 
+  void _drawTribuneAndCrowd(
+    Canvas canvas,
+    IsoTransform iso,
+    Team homeTeam,
+    Team awayTeam,
+    double animClock,
+  ) {
+    // Upper tribune terrace behind top sideline (y: -15.5 .. -11.8)
+    _drawGroundQuad(
+      canvas,
+      iso,
+      PitchConstants.minX - 3.5,
+      PitchConstants.minY - 5.5,
+      PitchConstants.maxX + 3.5,
+      PitchConstants.minY - 1.8,
+      _standPaint,
+    );
+    _drawGroundQuad(
+      canvas,
+      iso,
+      PitchConstants.minX - 3.0,
+      PitchConstants.minY - 4.2,
+      PitchConstants.maxX + 3.0,
+      PitchConstants.minY - 2.3,
+      _standTierPaint,
+    );
+
+    // Team-colored animated spectator dots
+    final homeColor = ColorUtils.fromHex(homeTeam.primaryColorHex);
+    final awayColor = ColorUtils.fromHex(awayTeam.primaryColorHex);
+    const goldColor = Color(0xFFD4AF37);
+    final dotR = (iso.scale * 0.14).clamp(1.8, 3.8);
+
+    for (var row = 0; row < 2; row++) {
+      final wy = PitchConstants.minY - 2.6 - row * 1.25;
+      for (var wx = PitchConstants.minX - 2.0; wx <= PitchConstants.maxX + 2.0; wx += 1.4) {
+        final idx = ((wx + 25) * 3 + row * 7).round();
+        final bounce = math.sin(animClock * 3.5 + idx) * 1.1;
+        final pos = iso.groundToScreen(Vec2(wx, wy)).translate(0, bounce);
+        final fanColor = wx < 0
+            ? (idx % 4 == 0 ? goldColor : homeColor)
+            : (idx % 4 == 0 ? ColorsLike.whiteSoft : awayColor);
+        canvas.drawCircle(pos, dotR, Paint()..color = fanColor.withAlpha(205));
+      }
+    }
+  }
+
   void _drawAdBoards(Canvas canvas, IsoTransform iso) {
     const h = 0.65;
-    // Far sideline (y = minY - 1.5)
-    final a = iso.worldToScreen(const Vec3(PitchConstants.minX - 1.5, PitchConstants.minY - 1.5, 0));
-    final b = iso.worldToScreen(const Vec3(PitchConstants.maxX + 1.5, PitchConstants.minY - 1.5, 0));
-    final c = iso.worldToScreen(const Vec3(PitchConstants.maxX + 1.5, PitchConstants.minY - 1.5, h));
-    final d = iso.worldToScreen(const Vec3(PitchConstants.minX - 1.5, PitchConstants.minY - 1.5, h));
+    final a = iso.worldToScreen(const Vec3(PitchConstants.minX - 1.5, PitchConstants.minY - 1.4, 0));
+    final b = iso.worldToScreen(const Vec3(PitchConstants.maxX + 1.5, PitchConstants.minY - 1.4, 0));
+    final c = iso.worldToScreen(const Vec3(PitchConstants.maxX + 1.5, PitchConstants.minY - 1.4, h));
+    final d = iso.worldToScreen(const Vec3(PitchConstants.minX - 1.5, PitchConstants.minY - 1.4, h));
     canvas.drawPath(Path()..addPolygon([a, b, c, d], true), _adBoardPaint);
 
-    // Far endline (x = minX - 1.5)
-    final e = iso.worldToScreen(const Vec3(PitchConstants.minX - 1.5, PitchConstants.maxY + 1.5, 0));
-    final f = iso.worldToScreen(const Vec3(PitchConstants.minX - 1.5, PitchConstants.maxY + 1.5, h));
-    canvas.drawPath(Path()..addPolygon([a, e, f, d], true), _adBoardPaint);
+    // Gold LED trim strip on top of board
+    canvas.drawLine(
+      d,
+      c,
+      Paint()
+        ..color = const Color(0xFFD4AF37)
+        ..strokeWidth = 1.6,
+    );
+
+    // Board text label
+    final midTop = Offset((d.dx + c.dx) * 0.5, (d.dy + c.dy) * 0.5);
+    final tp = TextPainter(
+      text: const TextSpan(
+        text: 'GOL DAKİKASI  •  ELİTE 5v5  •  2.5D',
+        style: TextStyle(
+          color: Color(0xFFE5C158),
+          fontSize: 7.5,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 1.5,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    tp.paint(canvas, midTop.translate(-tp.width * 0.5, 1.5));
   }
 
   void _drawSlabEdge(Canvas canvas, IsoTransform iso) {
-    const depthZ = -0.80;
-    final p1 = iso.worldToScreen(const Vec3(PitchConstants.minX - 2.0, PitchConstants.maxY + 2.0, 0));
-    final p2 = iso.worldToScreen(const Vec3(PitchConstants.maxX + 2.0, PitchConstants.maxY + 2.0, 0));
-    final p3 = iso.worldToScreen(const Vec3(PitchConstants.maxX + 2.0, PitchConstants.maxY + 2.0, depthZ));
-    final p4 = iso.worldToScreen(const Vec3(PitchConstants.minX - 2.0, PitchConstants.maxY + 2.0, depthZ));
+    const depthZ = -0.75;
+    final p1 = iso.worldToScreen(const Vec3(PitchConstants.minX - 2.0, PitchConstants.maxY + 1.8, 0));
+    final p2 = iso.worldToScreen(const Vec3(PitchConstants.maxX + 2.0, PitchConstants.maxY + 1.8, 0));
+    final p3 = iso.worldToScreen(const Vec3(PitchConstants.maxX + 2.0, PitchConstants.maxY + 1.8, depthZ));
+    final p4 = iso.worldToScreen(const Vec3(PitchConstants.minX - 2.0, PitchConstants.maxY + 1.8, depthZ));
     canvas.drawPath(Path()..addPolygon([p1, p2, p3, p4], true), _slabFrontPaint);
 
-    final q2 = iso.worldToScreen(const Vec3(PitchConstants.maxX + 2.0, PitchConstants.minY - 2.0, 0));
-    final q3 = iso.worldToScreen(const Vec3(PitchConstants.maxX + 2.0, PitchConstants.minY - 2.0, depthZ));
-    canvas.drawPath(Path()..addPolygon([p2, q2, q3, p3], true), _slabSidePaint);
+    if (iso.mode == CameraPerspectiveMode.isometric30) {
+      final q2 = iso.worldToScreen(const Vec3(PitchConstants.maxX + 2.0, PitchConstants.minY - 1.8, 0));
+      final q3 = iso.worldToScreen(const Vec3(PitchConstants.maxX + 2.0, PitchConstants.minY - 1.8, depthZ));
+      canvas.drawPath(Path()..addPolygon([p2, q2, q3, p3], true), _slabSidePaint);
+    }
   }
 
   void _drawPitchMarkings(Canvas canvas, IsoTransform iso) {
     _linePaint.strokeWidth = (iso.scale * 0.075).clamp(1.2, 2.5);
 
-    // Outer pitch rectangle
     final boundary = Path()
       ..addPolygon([
         iso.groundToScreen(const Vec2(PitchConstants.minX, PitchConstants.minY)),
@@ -134,14 +199,12 @@ class PitchRenderer {
       ], true);
     canvas.drawPath(boundary, _linePaint);
 
-    // Halfway line
     canvas.drawLine(
       iso.groundToScreen(const Vec2(0.0, PitchConstants.minY)),
       iso.groundToScreen(const Vec2(0.0, PitchConstants.maxY)),
       _linePaint,
     );
 
-    // Center circle & spot
     _drawProjectedArc(
       canvas,
       iso,
@@ -157,7 +220,7 @@ class PitchRenderer {
       Paint()..color = const Color(0xEBFFFFFF),
     );
 
-    // Futsal 6m semicircle penalty arcs (Section 3.1)
+    // 6m semicircle penalty arcs
     _drawProjectedArc(
       canvas,
       iso,
@@ -177,7 +240,6 @@ class PitchRenderer {
       _linePaint,
     );
 
-    // Penalty spots
     for (final spot in const [
       PitchConstants.leftPenaltySpot,
       PitchConstants.rightPenaltySpot,
@@ -189,7 +251,6 @@ class PitchRenderer {
       );
     }
 
-    // Corner arcs
     _drawProjectedArc(canvas, iso, const Vec2(PitchConstants.minX, PitchConstants.minY), PitchConstants.cornerArcRadius, 0, math.pi * 0.5, _linePaint);
     _drawProjectedArc(canvas, iso, const Vec2(PitchConstants.maxX, PitchConstants.minY), PitchConstants.cornerArcRadius, math.pi * 0.5, math.pi, _linePaint);
     _drawProjectedArc(canvas, iso, const Vec2(PitchConstants.maxX, PitchConstants.maxY), PitchConstants.cornerArcRadius, math.pi, math.pi * 1.5, _linePaint);
@@ -223,7 +284,6 @@ class PitchRenderer {
     }
   }
 
-  /// Renders back net (drawn before players) or front frame/posts (drawn in depth order).
   void paintGoal(
     Canvas canvas,
     IsoTransform iso, {
@@ -247,7 +307,6 @@ class PitchRenderer {
     final blT = iso.worldToScreen(Vec3(backX, minY, h * 0.88));
     final brT = iso.worldToScreen(Vec3(backX, maxY, h * 0.88));
 
-    // Ground shadow inside goal
     canvas.drawPath(
       Path()..addPolygon([flB, frB, brB, blB], true),
       Paint()..color = const Color(0x33000000),
@@ -333,4 +392,8 @@ class PitchRenderer {
     }
     canvas.drawPath(path, paint);
   }
+}
+
+abstract final class ColorsLike {
+  static const Color whiteSoft = Color(0xFFE8EEF5);
 }

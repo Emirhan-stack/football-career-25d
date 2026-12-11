@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
-/// Bottom navigation bar for Career Hub sections (Stage 5 foundation).
+import '../../core/theme/app_theme.dart';
+
+/// Compact Gold-Dark bottom navigation bar for Career Hub sections.
 class CareerNavigation extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onSelect;
@@ -14,23 +16,31 @@ class CareerNavigation extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return NavigationBar(
+      height: 58,
+      backgroundColor: AppTheme.surface,
+      indicatorColor: AppTheme.gold.withAlpha(45),
       selectedIndex: currentIndex,
       onDestinationSelected: onSelect,
       destinations: const [
         NavigationDestination(
-          icon: Icon(Icons.emoji_events_outlined),
-          selectedIcon: Icon(Icons.emoji_events),
-          label: 'Lig',
+          icon: Icon(Icons.newspaper_outlined, size: 20),
+          selectedIcon: Icon(Icons.newspaper_rounded, size: 20, color: AppTheme.goldBright),
+          label: 'Merkez',
         ),
         NavigationDestination(
-          icon: Icon(Icons.calendar_month_outlined),
-          selectedIcon: Icon(Icons.calendar_month),
-          label: 'Fikstür',
+          icon: Icon(Icons.style_outlined, size: 20),
+          selectedIcon: Icon(Icons.style_rounded, size: 20, color: AppTheme.goldBright),
+          label: 'Kadro & Kart',
         ),
         NavigationDestination(
-          icon: Icon(Icons.groups_outlined),
-          selectedIcon: Icon(Icons.groups),
-          label: 'Kadro',
+          icon: Icon(Icons.swap_horiz_rounded, size: 20),
+          selectedIcon: Icon(Icons.swap_horiz_rounded, size: 20, color: AppTheme.goldBright),
+          label: 'Transfer',
+        ),
+        NavigationDestination(
+          icon: Icon(Icons.emoji_events_outlined, size: 20),
+          selectedIcon: Icon(Icons.emoji_events_rounded, size: 20, color: AppTheme.goldBright),
+          label: 'Lig & Fikstür',
         ),
       ],
     );

@@ -173,6 +173,7 @@ class MatchPlayerState {
   double aiUtilityScore;
 
   double staminaPoints; // 0.0 .. 100.0
+  double sprintTimer;
   double stumbleTimer;
   double poseTimer;
   double tackleCooldown;
@@ -197,6 +198,7 @@ class MatchPlayerState {
     this.aiActionLabel = 'hazır',
     this.aiUtilityScore = 0.0,
     this.staminaPoints = 100.0,
+    this.sprintTimer = 0.0,
     this.stumbleTimer = 0.0,
     this.poseTimer = 0.0,
     this.tackleCooldown = 0.0,
@@ -346,9 +348,10 @@ class MatchState {
   double homePhaseHoldTimer;
   double awayPhaseHoldTimer;
 
-  // Shot/Goal camera pulse trigger
+  // Shot/Goal camera pulse & sound event counters
   double cameraZoomPulseTimer;
   double cameraShakeTimer;
+  int postHitCount;
 
   MatchState({
     required this.homeTeam,
@@ -378,6 +381,7 @@ class MatchState {
     this.awayPhaseHoldTimer = 0.0,
     this.cameraZoomPulseTimer = 0.0,
     this.cameraShakeTimer = 0.0,
+    this.postHitCount = 0,
     MatchStatistics? statistics,
     List<MatchEvent>? events,
     List<TapFeedback>? tapFeedbacks,
