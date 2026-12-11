@@ -253,6 +253,34 @@ class MatchEngine {
     _physics.stepPlayers(state, dt);
     final outcome = _physics.stepBall(state, dt);
 
+    // Execute queued one-touch pass or shot the instant a home player controls the ball
+    if (state.queuedActionTimer > 0.0) {
+      state.queuedActionTimer = math.max(0.0, state.queuedActionTimer - dt);
+      final owner = state.ballOwner;
+      if (owner != null && owner.side == MatchSide.home && !owner.isGoalkeeper) {
+        if (state.queuedShotTarget != null) {
+          _physics.shootBall(state, owner, state.queuedShotTarget!);
+          state.queuedShotTarget = null;
+          state.queuedPassTargetId = null;
+          state.queuedActionTimer = 0.0;
+        } else if (state.queuedPassTargetId != null) {
+          final target = state.findPlayerById(state.queuedPassTargetId!);
+          if (target != null && target.player.id != owner.player.id) {
+            _physics.passBall(state, owner, target);
+            if (!target.isGoalkeeper) {
+              state.selectedHomePlayerId = target.player.id;
+            }
+          }
+          state.queuedPassTargetId = null;
+          state.queuedActionTimer = 0.0;
+        }
+      }
+      if (state.queuedActionTimer <= 0.0) {
+        state.queuedPassTargetId = null;
+        state.queuedShotTarget = null;
+      }
+    }
+
     switch (outcome) {
       case BoundaryOutcome.homeGoal:
         _onGoal(state, MatchSide.home);
@@ -432,6 +460,20 @@ class MatchEngine {
 
   void handleFieldTap(MatchState state, Vec2 worldPos) {
     _controls.resolveFieldTap(state, worldPos);
+  }
+
+  /// Real-time thumb drag steering when home does not own the ball.
+  void steerSelectedToward(MatchState state, Vec2 worldPos) {
+    if (state.phase != MatchPhase.playing && state.phase != MatchPhase.kickoff) {
+      return;
+    }
+    final selected = state.selectedPlayer;
+    selected.holdPosition = false;
+    selected.isPressingGoal = false;
+    selected.moveTarget = Vec2(
+      worldPos.x.clamp(PitchConstants.minX + 0.4, PitchConstants.maxX - 0.4),
+      worldPos.y.clamp(PitchConstants.minY + 0.4, PitchConstants.maxY - 0.4),
+    );
   }
 
   /// Swipe-to-shoot / drag-aim command from UI.

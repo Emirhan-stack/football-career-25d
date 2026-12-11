@@ -45,6 +45,12 @@ class _MatchScreenState extends State<MatchScreen>
   bool _fullTimeDialogShown = false;
   bool _rotateHintDismissed = false;
 
+  int? _activePointerId;
+  Offset? _pointerDownPos;
+  bool _isDragging = false;
+  bool _dragAiming = false;
+  int _lastTapMs = 0;
+
   @override
   void initState() {
     super.initState();
@@ -180,20 +186,62 @@ class _MatchScreenState extends State<MatchScreen>
           return Stack(
             children: [
               RepaintBoundary(
-                child: GestureDetector(
+                child: Listener(
                   behavior: HitTestBehavior.opaque,
-                  onTapDown: (details) {
-                    _controller.handleScreenTap(details.localPosition, viewportSize);
+                  onPointerDown: (event) {
+                    if (_activePointerId != null) return;
+                    _activePointerId = event.pointer;
+                    _pointerDownPos = event.localPosition;
+                    _isDragging = false;
+                    _dragAiming = false;
                   },
-                  onDoubleTap: _controller.handleDoubleTap,
-                  onPanStart: (details) {
-                    _controller.beginAim(details.localPosition, viewportSize);
+                  onPointerMove: (event) {
+                    if (event.pointer != _activePointerId || _pointerDownPos == null) {
+                      return;
+                    }
+                    final dist = (event.localPosition - _pointerDownPos!).distance;
+                    if (dist >= 12.0) {
+                      _isDragging = true;
+                    }
+                    if (!_isDragging) return;
+
+                    final homeOwnsBall =
+                        _controller.state.ballOwner?.side == MatchSide.home;
+                    if (homeOwnsBall || _dragAiming) {
+                      if (!_dragAiming) {
+                        _dragAiming = true;
+                        _controller.beginAim(_pointerDownPos!, viewportSize);
+                      }
+                      _controller.updateAim(event.localPosition, viewportSize);
+                    } else {
+                      _controller.steerSelected(event.localPosition, viewportSize);
+                    }
                   },
-                  onPanUpdate: (details) {
-                    _controller.updateAim(details.localPosition, viewportSize);
+                  onPointerUp: (event) {
+                    if (event.pointer != _activePointerId) return;
+                    if (_isDragging && _dragAiming) {
+                      _controller.endAim();
+                    } else if (!_isDragging) {
+                      final nowMs = DateTime.now().millisecondsSinceEpoch;
+                      if (nowMs - _lastTapMs <= 250) {
+                        _controller.handleDoubleTap();
+                      }
+                      _lastTapMs = nowMs;
+                      _controller.handleScreenTap(event.localPosition, viewportSize);
+                    }
+                    _activePointerId = null;
+                    _pointerDownPos = null;
+                    _isDragging = false;
+                    _dragAiming = false;
                   },
-                  onPanEnd: (_) => _controller.endAim(),
-                  onPanCancel: _controller.cancelAim,
+                  onPointerCancel: (event) {
+                    if (event.pointer != _activePointerId) return;
+                    _activePointerId = null;
+                    _pointerDownPos = null;
+                    _isDragging = false;
+                    _dragAiming = false;
+                    _controller.cancelAim();
+                  },
                   child: CustomPaint(
                     size: viewportSize,
                     painter: _MatchCanvasPainter(
@@ -377,8 +425,16 @@ class _MatchCanvasPainter extends CustomPainter {
       animClock: state.tickCount / 60.0,
     );
 
-    // 2. Tap feedback rings & active swipe-to-shoot aim line
+    // 2. Tap feedback rings, open-pass guide, & active swipe-to-shoot aim line
     effectsRenderer.paintTapFeedbacks(canvas, iso, state.tapFeedbacks);
+    final passCandidate = controller.bestOpenPassTarget;
+    if (passCandidate != null) {
+      effectsRenderer.paintPassTargetIndicator(
+        canvas,
+        iso,
+        passCandidate.position,
+      );
+    }
     if (controller.aimStartWorld != null && controller.aimTargetWorld != null) {
       effectsRenderer.paintAimPreview(
         canvas,

@@ -152,6 +152,19 @@ class AiEngine {
     var baseX = p.homeAnchor.x + (tacticShift + phaseShift) * dir;
     var baseY = p.homeAnchor.y + (ballXY.y - p.homeAnchor.y) * 0.25;
 
+    // Make aggressive overlapping runs ahead of ball when our team owns possession
+    if (p.side == MatchSide.home &&
+        (phase == TeamTacticalPhase.attacking ||
+            phase == TeamTacticalPhase.transitionAttack)) {
+      if (p.role == PitchRole.fwd) {
+        baseX = math.max(baseX, ballXY.x + 6.5);
+        baseY = ballXY.y > 0 ? -4.2 : 4.2;
+      } else if (p.role == PitchRole.mid) {
+        baseX = math.max(baseX, ballXY.x + 3.0);
+        baseY = ballXY.y > 0 ? 4.8 : -4.8;
+      }
+    }
+
     // For forward/midfielder in attack, scan local 2x2m space cells to find open lane
     if ((phase == TeamTacticalPhase.attacking || phase == TeamTacticalPhase.transitionAttack) &&
         (p.role == PitchRole.fwd || p.role == PitchRole.mid)) {

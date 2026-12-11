@@ -55,14 +55,13 @@ class PhysicsEngine {
       final hasBall = ownerId == p.player.id;
       final target = p.holdPosition ? null : p.moveTarget;
 
-      // Section 3.4 kinematics
+      // Snappy 5v5 kinematics
       final baseVMax =
-          4.5 + ((p.player.speed - 60.0) / 39.0).clamp(0.0, 1.0) * 3.0;
+          5.0 + ((p.player.speed - 60.0) / 39.0).clamp(0.0, 1.0) * 3.2;
       final fatigueRatio = (p.staminaPoints / 100.0).clamp(0.0, 1.0);
-      // Up to 25% drop when stamina approaches 0
-      final fatigueMult = 0.75 + 0.25 * fatigueRatio;
-      final dribbleMult = hasBall ? (0.80 + p.player.dribbling / 500.0) : 1.0;
-      final sprintBoost = p.sprintTimer > 0.0 ? 1.18 : 1.0;
+      final fatigueMult = 0.78 + 0.22 * fatigueRatio;
+      final dribbleMult = hasBall ? (0.84 + p.player.dribbling / 500.0) : 1.0;
+      final sprintBoost = p.sprintTimer > 0.0 ? 1.22 : 1.0;
       final effectiveVMax = baseVMax * fatigueMult * dribbleMult * sprintBoost;
 
       if (target != null) {
@@ -70,14 +69,14 @@ class PhysicsEngine {
         final dist = toTarget.length;
         if (dist > 0.12) {
           final desiredDir = toTarget / dist;
-          p.facing = _turnToward(p.facing, desiredDir, GameConfig.playerTurnSpeedRad * dt);
-          final arrivalScale = dist < 0.8 ? (0.35 + 0.65 * (dist / 0.8)) : 1.0;
+          p.facing = _turnToward(p.facing, desiredDir, GameConfig.playerTurnSpeedRad * 1.25 * dt);
+          final arrivalScale = dist < 0.7 ? (0.45 + 0.55 * (dist / 0.7)) : 1.0;
           final desiredVel = desiredDir * (effectiveVMax * arrivalScale);
           p.velocity = _accelerateToward(
             p.velocity,
             desiredVel,
-            GameConfig.playerAcceleration * fatigueMult,
-            GameConfig.playerDeceleration * fatigueMult,
+            18.0 * fatigueMult,
+            22.0 * fatigueMult,
             dt,
           );
         } else {
@@ -341,9 +340,10 @@ class PhysicsEngine {
     for (final p in state.players) {
       if (p.kickCooldown > 0.0 || p.isStumbling) continue;
       final d = p.position.distanceTo(ball.position.xy);
+      final isFriendlyPass = ball.lastTouchSide == p.side;
       final range = p.isGoalkeeper
-          ? GameConfig.possessionRange * 1.45
-          : GameConfig.possessionRange;
+          ? GameConfig.possessionRange * 1.50
+          : (isFriendlyPass ? 0.90 : 0.72);
       if (d <= range && d < bestDist) {
         best = p;
         bestDist = d;
@@ -372,8 +372,7 @@ class PhysicsEngine {
 
       // Saved!
       best.pose = PlayerActionPose.dive;
-      best.poseTimer = 0.40;
-      best.gkHoldTimer = 1.5; // Section 5.6: 1.5s hold before distribution
+      best.poseTimer = 0.42;
       if (best.side == MatchSide.home) {
         state.statistics.homeSaves += 1;
       } else {
@@ -388,7 +387,25 @@ class PhysicsEngine {
           description: '${math.max(1, state.displayMinute)}\' — ${best.player.name} kurtardı!',
         ),
       );
-    } else if (!best.isGoalkeeper && ballSpeed > GameConfig.maxControlBallSpeed) {
+
+      // Parry hard shots laterally ~55% of the time for rebound chances
+      if (ballSpeed > 15.0 && _rng.nextDouble() < 0.55) {
+        final outDirX = best.side == MatchSide.home ? 1.0 : -1.0;
+        final sideDirY = best.position.y >= 0 ? 1.0 : -1.0;
+        ball.velocity = Vec3(
+          outDirX * _rng.range(3.5, 5.5),
+          sideDirY * _rng.range(3.5, 6.2),
+          1.4,
+        );
+        ball.lastTouchSide = best.side;
+        ball.lastTouchPlayerId = best.player.id;
+        best.kickCooldown = 0.45;
+        return;
+      }
+      best.gkHoldTimer = 1.3;
+    } else if (!best.isGoalkeeper &&
+        ball.lastTouchSide != best.side &&
+        ballSpeed > GameConfig.maxControlBallSpeed) {
       // Too fast to trap cleanly -> deflection
       final deflectDir = (ball.position.xy - best.position).normalized();
       ball.velocity = Vec3(
@@ -581,13 +598,21 @@ class PhysicsEngine {
     MatchPlayerState carrier,
   ) {
     if (tackler.tackleCooldown > 0.0 || tackler.isStumbling) return false;
-    if (tackler.position.distanceTo(carrier.position) > GameConfig.tackleRange) {
+    final dist = tackler.position.distanceTo(carrier.position);
+    if (dist > 1.35) {
       return false;
+    }
+
+    // Active forward tackle lunge
+    if (dist > 0.1) {
+      final lungeDir = (carrier.position - tackler.position) / dist;
+      tackler.facing = lungeDir;
+      tackler.velocity = tackler.velocity + lungeDir * 3.2;
     }
 
     tackler.tackleCooldown = GameConfig.tackleCooldownSeconds;
     tackler.pose = PlayerActionPose.tackle;
-    tackler.poseTimer = 0.32;
+    tackler.poseTimer = 0.34;
 
     // Check if tackling from behind
     final toTackler = (tackler.position - carrier.position).normalized();

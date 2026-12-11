@@ -76,6 +76,26 @@ class GameController extends ChangeNotifier {
 
   String get spikerLine => commentary.currentLine;
 
+  MatchPlayerState? get bestOpenPassTarget {
+    final owner = state.ballOwner;
+    if (owner == null || owner.side != MatchSide.home) return null;
+    MatchPlayerState? best;
+    var bestScore = -999.0;
+    for (final p in state.players) {
+      if (p.side != MatchSide.home ||
+          p.isGoalkeeper ||
+          p.player.id == owner.player.id) {
+        continue;
+      }
+      final score = p.position.x - p.position.distanceTo(owner.position) * 0.25;
+      if (score > bestScore) {
+        bestScore = score;
+        best = p;
+      }
+    }
+    return best;
+  }
+
   int get ballSpeedKmh {
     final v = displaySnapshot.ballVelocity;
     final speedMs = math.sqrt(v.x * v.x + v.y * v.y);
@@ -236,6 +256,13 @@ class GameController extends ChangeNotifier {
   void handleDoubleTap() {
     if (isPaused || isPlayingReplay) return;
     _engine.triggerSprintBurst(state);
+    notifyListeners();
+  }
+
+  void steerSelected(Offset localPosition, Size viewportSize) {
+    if (isPaused || isPlayingReplay) return;
+    final iso = camera.projectionFor(viewportSize);
+    _engine.steerSelectedToward(state, iso.screenToGround(localPosition));
     notifyListeners();
   }
 

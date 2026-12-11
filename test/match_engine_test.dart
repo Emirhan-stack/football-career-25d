@@ -9,6 +9,7 @@ import 'package:football_career_25d/core/constants/pitch_constants.dart';
 import 'package:football_career_25d/core/math/iso.dart';
 import 'package:football_career_25d/core/math/rng.dart';
 import 'package:football_career_25d/core/math/vec2.dart';
+import 'package:football_career_25d/core/math/vec3.dart';
 import 'package:football_career_25d/core/storage/storage_service.dart';
 import 'package:football_career_25d/data/repositories/club_repository.dart';
 import 'package:football_career_25d/domain/engines/commentary_engine.dart';
@@ -110,12 +111,24 @@ void main() {
     }
     expect(state.phase, MatchPhase.playing);
 
-    // Sprint burst
+    // Sprint burst & thumb drag steering
     engine.triggerSprintBurst(state);
     expect(state.selectedPlayer.sprintTimer, greaterThan(0.0));
+    engine.steerSelectedToward(state, const Vec2(8.0, 2.0));
+    expect(state.selectedPlayer.moveTarget, const Vec2(8.0, 2.0));
+
+    // One-touch queued shot when ball is nearby and loose
+    final selected = state.selectedPlayer;
+    selected.kickCooldown = 0.0;
+    state.ball.ownerPlayerId = null;
+    state.ball.velocity = Vec3.zero;
+    state.ball.position = Vec3(selected.position.x, selected.position.y, 0.0);
+    engine.handleFieldTap(state, PitchConstants.rightGoalCenter);
+    expect(state.queuedShotTarget, isNotNull);
+    engine.step(state, GameConfig.fixedDt);
+    expect(state.statistics.homeShots, greaterThanOrEqualTo(1));
 
     // Swipe shoot
-    final selected = state.selectedPlayer;
     state.ball.ownerPlayerId = selected.player.id;
     engine.swipeShootOrPass(
       state,
@@ -123,7 +136,7 @@ void main() {
       powerRatio: 0.9,
     );
     expect(state.ball.ownerPlayerId, isNull);
-    expect(state.statistics.homeShots, 1);
+    expect(state.statistics.homeShots, greaterThanOrEqualTo(2));
     expect(commentary.updateFromState(state), isNotNull);
 
     // Opponent goal press check

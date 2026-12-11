@@ -98,6 +98,27 @@ class EffectsRenderer {
     canvas.drawLine(end.translate(0, -18), end.translate(0, 18), crossPaint);
   }
 
+  /// Subtle gold pass-target ring under the best open teammate when carrying the ball.
+  void paintPassTargetIndicator(
+    Canvas canvas,
+    IsoTransform iso,
+    Vec2 teammatePos,
+  ) {
+    final screen = iso.groundToScreen(teammatePos);
+    final scale = (iso.scale / 18.0) * iso.depthScale(teammatePos.x, teammatePos.y);
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: screen,
+        width: 26.0 * scale,
+        height: 13.0 * scale,
+      ),
+      Paint()
+        ..color = const Color(0x99D4AF37)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.8,
+    );
+  }
+
   void paintGoalCelebrationParticles(
     Canvas canvas,
     Size size,

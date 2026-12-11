@@ -97,6 +97,21 @@ class ControlResolver {
           }
         }
 
+      case (_TapTargetKind.teammate, _BallContext.loose):
+        if (targetPlayer != null) {
+          if (selected.position.distanceTo(state.ball.position.xy) <= 3.5) {
+            selected.moveTarget = state.ball.position.xy;
+            state.queuedPassTargetId = targetPlayer.player.id;
+            state.queuedShotTarget = null;
+            state.queuedActionTimer = 0.85;
+            _addFeedback(state, targetPlayer.position, TapFeedbackKind.passHighlight);
+          } else if (_canManuallySelect(targetPlayer)) {
+            state.selectedHomePlayerId = targetPlayer.player.id;
+            state.selectionLockTimer = GameConfig.selectionLockSeconds;
+            _addFeedback(state, targetPlayer.position, TapFeedbackKind.passHighlight);
+          }
+        }
+
       case (_TapTargetKind.teammate, _):
         if (targetPlayer != null && _canManuallySelect(targetPlayer)) {
           state.selectedHomePlayerId = targetPlayer.player.id;
@@ -128,9 +143,21 @@ class ControlResolver {
         _addFeedback(state, PitchConstants.rightGoalCenter, TapFeedbackKind.tackleRing);
 
       case (_TapTargetKind.oppGoal, _BallContext.loose):
+        final aimY = clamped.y.clamp(
+          PitchConstants.goalMinY + 0.25,
+          PitchConstants.goalMaxY - 0.25,
+        );
+        final aimPoint = Vec2(PitchConstants.maxX, aimY);
         selected.moveTarget = state.ball.position.xy;
         selected.isPressingGoal = false;
-        _addFeedback(state, state.ball.position.xy, TapFeedbackKind.moveRing);
+        if (selected.position.distanceTo(state.ball.position.xy) <= 4.0) {
+          state.queuedShotTarget = aimPoint;
+          state.queuedPassTargetId = null;
+          state.queuedActionTimer = 0.85;
+          _addFeedback(state, aimPoint, TapFeedbackKind.goalFlash);
+        } else {
+          _addFeedback(state, state.ball.position.xy, TapFeedbackKind.moveRing);
+        }
 
       // 4. Opponent tapped
       case (_TapTargetKind.opponent, _BallContext.withMe):

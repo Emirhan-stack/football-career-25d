@@ -83,8 +83,8 @@ class MatchControls extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     homeHasBall
-                        ? 'Dokun veya Sürükle-Bırak: Nişanlı Şut/Pas'
-                        : 'Dokun: Hareket • Çift Dokun: Depar',
+                        ? 'Dokun veya Sürükle-Bırak: Nişanlı Şut / Pas'
+                        : 'Dokun veya Sürükle: Koş • Çift Dokun: Depar',
                     style: const TextStyle(
                       color: AppTheme.textMuted,
                       fontSize: 10,

@@ -336,6 +336,11 @@ class MatchState {
   double selectionLockTimer;
   double lastTapClockSeconds;
 
+  // One-touch queued action when tapping pass/shoot just before ball arrives
+  String? queuedPassTargetId;
+  Vec2? queuedShotTarget;
+  double queuedActionTimer;
+
   MatchSide kickoffSide;
   MatchSide? restartSide;
   Vec2? restartSpot;
@@ -370,6 +375,9 @@ class MatchState {
     this.awayScore = 0,
     this.selectionLockTimer = 0.0,
     this.lastTapClockSeconds = -10.0,
+    this.queuedPassTargetId,
+    this.queuedShotTarget,
+    this.queuedActionTimer = 0.0,
     this.kickoffSide = MatchSide.home,
     this.restartSide,
     this.restartSpot,
