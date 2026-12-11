@@ -25,23 +25,23 @@ class CommentaryEngine {
 
     currentLine = switch (latest.type) {
       MatchEventType.goal =>
-        "GOOOOL! ${latest.playerName} ($teamName) topu ağlara gönderdi!",
+        'GOOOOL! ${latest.playerName} ($teamName) topu ağlara gönderdi!',
       MatchEventType.shot =>
-        "${latest.playerName} kaleyi yokluyor! Sert bir şut!",
+        '${latest.playerName} kaleyi yokluyor! Sert bir şut!',
       MatchEventType.save =>
-        "İNANILMAZ KURTARIŞ! ${latest.playerName} gole izin vermedi!",
+        'İNANILMAZ KURTARIŞ! ${latest.playerName} gole izin vermedi!',
       MatchEventType.tackle =>
-        "${latest.playerName} harika bir müdahaleyle topu kaptı.",
+        '${latest.playerName} harika bir müdahaleyle topu kaptı.',
       MatchEventType.corner =>
-        "$teamName sağ/sol köşe gönderinden korner kullanacak.",
+        '$teamName sağ/sol köşe gönderinden korner kullanacak.',
       MatchEventType.kickIn =>
-        "${latest.playerName} taç çizgisinden oyunu hızla başlatıyor.",
+        '${latest.playerName} taç çizgisinden oyunu hızla başlatıyor.',
       MatchEventType.pass =>
-        "${latest.playerName} şık bir pasla oyunu açıyor.",
+        '${latest.playerName} şık bir pasla oyunu açıyor.',
       MatchEventType.halfTime =>
-        "İlk yarı düdüğü çaldı! Takımlar soyunma odasına gidiyor.",
+        'İlk yarı düdüğü çaldı! Takımlar soyunma odasına gidiyor.',
       MatchEventType.fullTime =>
-        "Maçın son düdüğü geldi! Müthiş bir 5'e 5 mücadele geride kaldı.",
+        'Maçın son düdüğü geldi! Müthiş bir 5\'e 5 mücadele geride kaldı.',
     };
     return currentLine;
   }
